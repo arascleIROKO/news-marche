@@ -154,9 +154,73 @@ def _wrap_email(title: str, kicker: str, headline: str, subtitle: str, body_html
 </html>"""
 
 
+def _wrap_daily_email(title: str, kicker: str, headline: str, subtitle: str, body_html: str) -> str:
+    date_fr = datetime.now().strftime("%d/%m/%Y")
+    return f"""<!doctype html>
+<html lang="fr" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <!--[if mso]>
+    <xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml>
+    <![endif]-->
+    <title>{escape(title)} - {date_fr}</title>
+</head>
+<body style="margin:0;padding:0;background-color:{BRAND_BG};">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{BRAND_BG}" style="background-color:{BRAND_BG};border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;">
+        <tr>
+            <td align="center" style="padding:24px 10px;">
+                <!--[if mso]>
+                <table role="presentation" width="{EMAIL_WIDTH}" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td>
+                <![endif]-->
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" align="center" style="max-width:{EMAIL_WIDTH}px;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;">
+                    <tr>
+                        <td bgcolor="{BRAND_PANEL}" style="background-color:{BRAND_PANEL};padding:20px 24px 18px 24px;border:1px solid #ece8de;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                                <tr>
+                                    <td style="font-family:{FONT};font-size:30px;line-height:30px;font-weight:900;color:{BRAND_GREEN};">
+                                        IROKO.
+                                    </td>
+                                    <td align="right" style="font-family:{FONT};font-size:13px;color:{BRAND_NAVY};font-weight:bold;">
+                                        {date_fr}
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td bgcolor="{BRAND_PANEL}" style="background-color:{BRAND_PANEL};padding:18px 24px 8px 24px;border-left:1px solid #ece8de;border-right:1px solid #ece8de;">
+                            <div style="font-family:{FONT};font-size:12px;line-height:18px;color:{BRAND_GREEN};font-weight:bold;text-transform:uppercase;">
+                                {escape(kicker)}
+                            </div>
+                            <div style="font-family:{FONT};font-size:28px;line-height:34px;color:{BRAND_NAVY};font-weight:800;padding-top:8px;">
+                                {escape(headline)}
+                            </div>
+                            <div style="font-family:{FONT};font-size:15px;line-height:22px;color:{BRAND_MUTED};padding-top:8px;">
+                                {escape(subtitle)}
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td bgcolor="{BRAND_PANEL}" style="background-color:{BRAND_PANEL};padding:18px 24px 24px 24px;border-left:1px solid #ece8de;border-right:1px solid #ece8de;border-bottom:1px solid #ece8de;">
+                            {body_html}
+                        </td>
+                    </tr>
+                </table>
+                <!--[if mso]>
+                </td></tr></table>
+                <![endif]-->
+            </td>
+        </tr>
+    </table>
+</body>
+</html>"""
+
+
 def generate_scpi_daily_email_html(html_scpi_daily: str, warnings: list[str] | None = None) -> str:
     warning_section = build_warning_section(warnings or [])
-    return _wrap_email(
+    return _wrap_daily_email(
         title="Daily SCPI",
         kicker="Daily SCPI",
         headline="Le marché SCPI au jour le jour",
