@@ -1,0 +1,28 @@
+name: Daily SCPI
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 5 * * 1-5"
+
+jobs:
+  send-daily-scpi:
+    runs-on: ubuntu-latest
+    env:
+      MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
+      MAKE_WEBHOOK_URL_SCPI_DAILY: ${{ secrets.MAKE_WEBHOOK_URL_SCPI_DAILY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Send daily SCPI to Make
+        run: python main_scpi_daily.py

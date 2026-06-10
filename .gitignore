@@ -1,0 +1,15 @@
+.env
+.venv/
+.tmp/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+pytest-cache-files-*/
+memoire_taux.json
+taux_snapshot.json
+email_preview.html
+email_preview_test.html
+email_preview_live.html
+daily_scpi_preview.html
+daily_scpi_preview_test.html
+daily_scpi_preview_live.html
