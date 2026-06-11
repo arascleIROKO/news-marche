@@ -12,6 +12,7 @@ jobs:
       MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
       MAKE_WEBHOOK_URL_SCPI_DAILY: ${{ secrets.MAKE_WEBHOOK_URL_SCPI_DAILY }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      PYTHONPATH: ${{ github.workspace }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -23,6 +24,16 @@ jobs:
 
       - name: Install dependencies
         run: pip install -r requirements.txt
+
+      - name: Validate secrets
+        shell: bash
+        run: |
+          test -n "$MAKE_WEBHOOK_URL" || { echo "MAKE_WEBHOOK_URL is missing"; exit 2; }
+          test -n "$MAKE_WEBHOOK_URL_SCPI_DAILY" || { echo "MAKE_WEBHOOK_URL_SCPI_DAILY is missing"; exit 2; }
+          test -n "$OPENAI_API_KEY" || { echo "OPENAI_API_KEY is missing"; exit 2; }
+
+      - name: Run tests
+        run: pytest -q tests
 
       - name: Send daily SCPI to Make
         run: python main_scpi_daily.py
