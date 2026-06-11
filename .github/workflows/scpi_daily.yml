@@ -28,8 +28,12 @@ jobs:
       - name: Validate secrets
         shell: bash
         run: |
-          test -n "$MAKE_WEBHOOK_URL" || { echo "MAKE_WEBHOOK_URL is missing"; exit 2; }
-          test -n "$MAKE_WEBHOOK_URL_SCPI_DAILY" || { echo "MAKE_WEBHOOK_URL_SCPI_DAILY is missing"; exit 2; }
+          if [ -z "$MAKE_WEBHOOK_URL_SCPI_DAILY" ] && [ -z "$MAKE_WEBHOOK_URL" ]; then
+            echo "MAKE_WEBHOOK_URL_SCPI_DAILY et MAKE_WEBHOOK_URL sont absents"; exit 2
+          fi
+          if [ -z "$MAKE_WEBHOOK_URL_SCPI_DAILY" ]; then
+            echo "::warning::MAKE_WEBHOOK_URL_SCPI_DAILY absent, fallback sur MAKE_WEBHOOK_URL"
+          fi
           test -n "$OPENAI_API_KEY" || { echo "OPENAI_API_KEY is missing"; exit 2; }
 
       - name: Run tests

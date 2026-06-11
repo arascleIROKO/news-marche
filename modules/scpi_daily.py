@@ -417,11 +417,12 @@ def _daily_article_text_to_html(text: str) -> str:
 
         block = re.sub(r"\[([^\]]+)\]\(https?://[^)]+\)", r"\1", block)
         block = re.sub(r"https?://\S+", "", block)
+        block_text = block.replace("\n", " ")
         rows.append(
             f"""
             <tr>
                 <td style="padding:0 0 12px 0;font-family:{FONT};font-size:14px;line-height:21px;color:#333333;">
-                    {escape(block.replace("\n", " "))}
+                    {escape(block_text)}
                 </td>
             </tr>
             """
