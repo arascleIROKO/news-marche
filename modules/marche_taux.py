@@ -472,6 +472,48 @@ def generate_taux_commentary(data: list[dict[str, Any]]) -> tuple[str, list[tupl
     return intro, buckets
 
 
+def _is_compact_rate_indicator(label: str) -> bool:
+    priority_terms = (
+        "TAUX BCE",
+        "TAUX FED",
+        "ESTER",
+        "OAT 10",
+        "Euribor 3M",
+        "Euribor 12M",
+        "VIX",
+    )
+    return any(term in label for term in priority_terms)
+
+
+def _build_compact_rates_html(data: list[dict[str, Any]]) -> str:
+    selected = [item for item in data if _is_compact_rate_indicator(item["label"])]
+    if not selected:
+        selected = data[:6]
+
+    cells = ""
+    for index, item in enumerate(selected[:6], start=1):
+        decimals = 2 if item["is_index"] else 4
+        diff = item["weekly_diff"]
+        color = "#008000" if diff >= 0 else "#db0011"
+        sign = "+" if diff >= 0 else ""
+        cells += f"""
+        <td width="33.33%" valign="top" style="padding:8px 9px;border:1px solid #eeeeee;font-family:{FONT};">
+            <div style="font-family:{FONT};font-size:11px;line-height:15px;color:#667085;font-weight:bold;text-transform:uppercase;">{escape(item["label"])}</div>
+            <div style="font-family:{FONT};font-size:17px;line-height:22px;color:#333333;font-weight:bold;margin-top:2px;">{format_number(item["value"], decimals)}</div>
+            <div style="font-family:{FONT};font-size:12px;line-height:16px;color:{color};">7j : {sign}{format_number(diff, decimals)}</div>
+        </td>
+        """
+        if index % 3 == 0 and index != min(len(selected), 6):
+            cells += "</tr><tr>"
+
+    return f"""
+    {dark_header("Indicateurs cles")}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:{FONT};font-size:13px;margin-bottom:24px;">
+        <tr>{cells}</tr>
+    </table>
+    """
+
+
 def generate_taux_html(data: list[dict[str, Any]] | None = None) -> str:
     """Genere le bloc HTML Marche des taux.
 
@@ -564,6 +606,7 @@ def generate_taux_html(data: list[dict[str, Any]] | None = None) -> str:
         """
 
     commentary, trend_buckets = generate_taux_commentary(data)
+    compact_rates_html = _build_compact_rates_html(data)
     trend_rows = ""
     for label, detail in trend_buckets:
         trend_rows += f"""
@@ -587,16 +630,7 @@ def generate_taux_html(data: list[dict[str, Any]] | None = None) -> str:
             </tr>
             {trend_rows}
         </table>
-        {dark_header("Vue d'ensemble")}
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:{FONT};font-size:13px;border:1px solid #e8e5dc;margin-bottom:28px;">
-            <tr>
-                <th align="left" bgcolor="#f9f9f9" style="background-color:#f9f9f9;font-family:{FONT};padding:10px;border-bottom:1px solid #dddddd;">Indicateur</th>
-                <th align="right" bgcolor="#f9f9f9" style="background-color:#f9f9f9;font-family:{FONT};padding:10px;border-bottom:1px solid #dddddd;">Valeur</th>
-                <th align="right" bgcolor="#f9f9f9" style="background-color:#f9f9f9;font-family:{FONT};padding:10px;border-bottom:1px solid #dddddd;">Var. 7j</th>
-                <th align="right" bgcolor="#f9f9f9" style="background-color:#f9f9f9;font-family:{FONT};padding:10px;border-bottom:1px solid #dddddd;">Tendance 7j</th>
-            </tr>
-            {rows_html}
-        </table>
+        {compact_rates_html}
         {charts_section}
     </div>
     """

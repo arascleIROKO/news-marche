@@ -1,18 +1,18 @@
 from datetime import datetime, timezone
 from pathlib import Path
 
+from main_scpi_daily import main
 from modules.email_builder import generate_scpi_daily_email_html
 from modules.scpi_daily import daily_lookback_hours, generate_scpi_daily_html
-from main_scpi_daily import main
 
 
 def test_daily_email_offline_contains_sections():
     html = generate_scpi_daily_email_html(generate_scpi_daily_html([]))
 
     assert "Daily SCPI" in html
-    assert "Synthèse quotidienne du marché SCPI" in html
-    assert "Synthèse du jour" in html
-    assert "Radar sociétés de gestion" in html
+    assert "Synthese quotidienne du marche SCPI" in html
+    assert "Synthese par categorie" in html
+    assert "Sources du jour" in html
 
 
 def test_daily_lookback_covers_weekend():
@@ -23,7 +23,7 @@ def test_daily_lookback_covers_weekend():
     assert daily_lookback_hours(tuesday) == 24
 
 
-def test_daily_html_groups_news_and_radar():
+def test_daily_html_groups_news_as_category_bullets_and_sources():
     news = [
         {
             "title": "Iroko Zen annonce une acquisition logistique",
@@ -31,14 +31,14 @@ def test_daily_html_groups_news_and_radar():
             "source": "Exemple Media",
             "published_at": datetime.now(timezone.utc),
             "category_key": "acquisitions_cessions",
-            "category_label": "Acquisitions & cessions immobilières",
+            "category_label": "Acquisitions & cessions immobiliÃ¨res",
         }
     ]
     html = generate_scpi_daily_html(news)
 
     assert "Iroko Zen annonce une acquisition logistique" in html
-    assert "Acquisitions &amp; cessions immobilières" in html
-    assert "Iroko" in html
+    assert "Acquisitions &amp; cessions immobiliÃ¨res" in html
+    assert "Sources du jour" in html
 
 
 def test_main_scpi_daily_offline_dry_run(monkeypatch):
@@ -52,7 +52,7 @@ def test_main_scpi_daily_offline_dry_run(monkeypatch):
     try:
         assert main() == 0
         assert output.exists()
-        assert "Le marché SCPI au jour le jour" in output.read_text(encoding="utf-8")
+        assert "Daily SCPI" in output.read_text(encoding="utf-8")
     finally:
         if output.exists():
             output.unlink()

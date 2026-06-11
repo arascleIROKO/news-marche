@@ -26,7 +26,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from modules.email_builder import FONT, dark_header, highlight_box
-from modules.llm import chat_completion, synthesis_text_to_html
+from modules.llm import chat_completion
 from modules.news_scpi import (
     AURA_COLOR,
     SCPI_CATEGORIES,
@@ -376,7 +376,306 @@ def _build_sgp_radar_html(news: list[dict[str, Any]]) -> str:
     """
 
 
+def _daily_section_header(title: str) -> str:
+    return f"""
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;">
+        <tr>
+            <td bgcolor="{AURA_COLOR}" style="background-color:{AURA_COLOR};padding:9px 12px;font-family:{FONT};font-size:14px;line-height:18px;font-weight:bold;color:#ffffff;">
+                {escape(title)}
+            </td>
+        </tr>
+    </table>
+    """
+
+
+def _daily_article_text_to_html(text: str) -> str:
+    rows = []
+    skip_section = False
+    for raw_block in re.split(r"\n\s*\n", text):
+        block = raw_block.strip()
+        if not block:
+            continue
+        if block.startswith("### "):
+            title = block[4:].strip()
+            normalized_title = title.lower()
+            skip_section = any(word in normalized_title for word in ("source", "sources", "lien", "liens"))
+            if skip_section:
+                continue
+            rows.append(
+                f"""
+                <tr>
+                    <td style="padding:16px 0 6px 0;font-family:{FONT};font-size:16px;line-height:21px;font-weight:bold;color:{AURA_COLOR};">
+                        {escape(title)}
+                    </td>
+                </tr>
+                """
+            )
+            continue
+
+        if skip_section:
+            continue
+
+        block = re.sub(r"\[([^\]]+)\]\(https?://[^)]+\)", r"\1", block)
+        block = re.sub(r"https?://\S+", "", block)
+        rows.append(
+            f"""
+            <tr>
+                <td style="padding:0 0 12px 0;font-family:{FONT};font-size:14px;line-height:21px;color:#333333;">
+                    {escape(block.replace("\n", " "))}
+                </td>
+            </tr>
+            """
+        )
+
+    return f"""
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;">
+        {''.join(rows)}
+    </table>
+    """
+
+
+def _build_daily_fallback_html(news: list[dict[str, Any]], lookback_hours: int) -> str:
+    commentary, bullets = generate_scpi_daily_commentary(news, lookback_hours)
+    bullet_rows = ""
+    for item in bullets:
+        bullet_rows += f"""
+        <tr>
+            <td width="16" valign="top" style="padding:0 0 7px 0;font-family:{FONT};font-size:14px;line-height:20px;color:{AURA_COLOR};">-</td>
+            <td valign="top" style="padding:0 0 7px 0;font-family:{FONT};font-size:14px;line-height:20px;color:#333333;">{escape(item)}</td>
+        </tr>
+        """
+
+    return f"""
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f7fbf7" style="background-color:#f7fbf7;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;">
+        <tr>
+            <td width="4" bgcolor="#00C982" style="background-color:#00C982;font-size:0;line-height:0;">&nbsp;</td>
+            <td style="padding:14px 16px;font-family:{FONT};font-size:14px;line-height:21px;color:#333333;">
+                <strong style="color:#00C982;text-transform:uppercase;font-size:12px;">Synthese du jour</strong><br>
+                {escape(commentary)}
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-top:10px;">
+                    {bullet_rows}
+                </table>
+            </td>
+        </tr>
+    </table>
+    """
+
+
+def _build_daily_sources_html(news: list[dict[str, Any]]) -> str:
+    if not news:
+        return f"""
+        <tr>
+            <td style="padding:10px 0;font-family:{FONT};font-size:13px;line-height:19px;color:#555555;">
+                Aucune source detectee sur la fenetre de veille.
+            </td>
+        </tr>
+        """
+
+    rows = ""
+    for index, item in enumerate(news, start=1):
+        rows += f"""
+        <tr>
+            <td valign="top" width="32" style="padding:10px 0;border-bottom:1px solid #eeeeee;font-family:{FONT};font-size:12px;line-height:18px;color:#666666;">
+                [{index}]
+            </td>
+            <td valign="top" style="padding:10px 0;border-bottom:1px solid #eeeeee;font-family:{FONT};font-size:13px;line-height:19px;color:#333333;">
+                <a href="{escape(item["link"])}" style="font-family:{FONT};font-size:13px;line-height:19px;color:{AURA_COLOR};font-weight:bold;text-decoration:none;">
+                    {escape(item["title"])}
+                </a><br>
+                <span style="font-family:{FONT};font-size:12px;line-height:18px;color:#777777;">
+                    {escape(item["source"])} - {_format_date(item["published_at"])}
+                </span>
+            </td>
+        </tr>
+        """
+    return rows
+
+
+DAILY_BULLET_SYNTHESIS_PROMPT = """Tu es analyste senior du marche des SCPI en France.
+Tu rediges la synthese quotidienne d'une newsletter interne pour dirigeants et professionnels de la gestion d'actifs.
+
+Objectif editorial :
+- Le lecteur doit comprendre vite les signaux du jour.
+- Pas de longs paragraphes. Pas d'article narratif.
+- La sortie doit etre scannable en moins de 2 minutes.
+
+Regles imperatives :
+- Tu t'appuies exclusivement sur les sources fournies.
+- Tu n'inventes aucun chiffre, fait, tendance ou nom qui n'est pas dans les sources.
+- Tu cites les sources dans les bullets avec leur numero, par exemple [1] ou [2].
+- Tu ne recopies jamais les URL et tu n'ajoutes pas de section sources/liens.
+- Tu regroupes les informations par categories utiles au marche SCPI.
+- Tu privilegies les faits, les implications marche et les points de vigilance.
+
+Format obligatoire :
+- Texte brut uniquement.
+- Sections prefixees par "### ".
+- 4 a 6 sections maximum.
+- Commence par "### Lecture rapide".
+- Ensuite des sections adaptees a l'actualite, par exemple : Prix et collecte, Acquisitions et arbitrages, Performance et rendements, Societes de gestion, Reglementaire, Points a suivre.
+- Sous chaque section : 2 a 5 bullets maximum, prefixees par "- ".
+- Chaque bullet doit etre court, dense et autonome.
+- Pas de paragraphe hors bullet."""
+
+
+def generate_llm_synthesis(news: list[dict[str, Any]], lookback_hours: int) -> str | None:
+    """Demande au LLM une synthese courte par categories, adaptee a la daily."""
+    if not news:
+        return None
+    corpus = _build_synthesis_corpus(news, lookback_hours)
+    return chat_completion(
+        DAILY_BULLET_SYNTHESIS_PROMPT,
+        "Voici les articles SCPI collectes aujourd'hui. "
+        "Redige la synthese quotidienne en sections courtes et bullet points, en citant les sources par numero.\n\n"
+        + corpus,
+        max_tokens=1800,
+    )
+
+
+def _daily_bullet_text_to_html(text: str) -> str:
+    rows = []
+    skip_section = False
+    for raw_block in re.split(r"\n\s*\n", text):
+        for raw_line in raw_block.splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            if line.startswith("### "):
+                title = line[4:].strip()
+                normalized_title = title.lower()
+                skip_section = any(word in normalized_title for word in ("source", "sources", "lien", "liens"))
+                if skip_section:
+                    continue
+                rows.append(
+                    f"""
+                    <tr>
+                        <td colspan="2" style="padding:16px 0 7px 0;font-family:{FONT};font-size:15px;line-height:20px;font-weight:bold;color:{AURA_COLOR};">
+                            {escape(title)}
+                        </td>
+                    </tr>
+                    """
+                )
+                continue
+            if skip_section:
+                continue
+
+            line = re.sub(r"\[([^\]]+)\]\(https?://[^)]+\)", r"\1", line)
+            line = re.sub(r"https?://\S+", "", line)
+            bullet = line[2:].strip() if line.startswith(("- ", "* ")) else line
+            rows.append(
+                f"""
+                <tr>
+                    <td width="16" valign="top" style="padding:0 0 7px 0;font-family:{FONT};font-size:14px;line-height:20px;color:{AURA_COLOR};">-</td>
+                    <td valign="top" style="padding:0 0 7px 0;font-family:{FONT};font-size:14px;line-height:20px;color:#333333;">
+                        {escape(bullet)}
+                    </td>
+                </tr>
+                """
+            )
+
+    return f"""
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;">
+        {''.join(rows)}
+    </table>
+    """
+
+
+def _fallback_category_bullets(news: list[dict[str, Any]], lookback_hours: int) -> str:
+    grouped = _group_by_category(news)
+    rows = [
+        f"""
+        <tr>
+            <td colspan="2" style="padding:0 0 7px 0;font-family:{FONT};font-size:15px;line-height:20px;font-weight:bold;color:{AURA_COLOR};">
+                Lecture rapide
+            </td>
+        </tr>
+        <tr>
+            <td width="16" valign="top" style="padding:0 0 7px 0;font-family:{FONT};font-size:14px;line-height:20px;color:{AURA_COLOR};">-</td>
+            <td valign="top" style="padding:0 0 7px 0;font-family:{FONT};font-size:14px;line-height:20px;color:#333333;">
+                {len(news)} actualite(s) SCPI detectee(s) sur les dernieres {lookback_hours}h.
+            </td>
+        </tr>
+        """
+    ]
+    for label, items in grouped.items():
+        if not items:
+            continue
+        rows.append(
+            f"""
+            <tr>
+                <td colspan="2" style="padding:16px 0 7px 0;font-family:{FONT};font-size:15px;line-height:20px;font-weight:bold;color:{AURA_COLOR};">
+                    {escape(label)}
+                </td>
+            </tr>
+            """
+        )
+        for item in items[:3]:
+            rows.append(
+                f"""
+                <tr>
+                    <td width="16" valign="top" style="padding:0 0 7px 0;font-family:{FONT};font-size:14px;line-height:20px;color:{AURA_COLOR};">-</td>
+                    <td valign="top" style="padding:0 0 7px 0;font-family:{FONT};font-size:14px;line-height:20px;color:#333333;">
+                        {escape(item["title"])} ({escape(item["source"])})
+                    </td>
+                </tr>
+                """
+            )
+    return f"""
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;">
+        {''.join(rows)}
+    </table>
+    """
+
+
 def generate_scpi_daily_html(news: list[dict[str, Any]] | None = None) -> str:
+    lookback = daily_lookback_hours()
+    live_collection = news is None
+    if live_collection:
+        news = collect_scpi_daily_news()
+        news = enrich_news_with_extracts(news)
+
+    date_fr = datetime.now().strftime("%d/%m/%Y")
+    llm_synthesis = generate_llm_synthesis(news, lookback) if live_collection else None
+    synthesis_section = (
+        _daily_bullet_text_to_html(llm_synthesis)
+        if llm_synthesis
+        else _fallback_category_bullets(news, lookback)
+    )
+    source_rows = _build_daily_sources_html(news)
+
+    return f"""
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;">
+        <tr>
+            <td style="padding:0 0 6px 0;font-family:{FONT};font-size:20px;line-height:26px;font-weight:bold;color:{AURA_COLOR};">
+                Synthese quotidienne du marche SCPI
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:0 0 16px 0;font-family:{FONT};font-size:13px;line-height:19px;color:#555555;">
+                Actualites publiques publiees dans les <strong>dernieres {lookback}h</strong>, relevees au <strong>{date_fr}</strong>.
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:0 0 12px 0;">{_daily_section_header("Synthese par categorie")}</td>
+        </tr>
+        <tr>
+            <td style="padding:0 0 20px 0;">{synthesis_section}</td>
+        </tr>
+        <tr>
+            <td style="padding:0 0 10px 0;">{_daily_section_header("Sources du jour")}</td>
+        </tr>
+        <tr>
+            <td>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;">
+                    {source_rows}
+                </table>
+            </td>
+        </tr>
+    </table>
+    """
+
+
+def _generate_scpi_daily_html_legacy(news: list[dict[str, Any]] | None = None) -> str:
     lookback = daily_lookback_hours()
     live_collection = news is None
     if live_collection:
