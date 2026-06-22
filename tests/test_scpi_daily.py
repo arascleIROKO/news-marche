@@ -11,7 +11,7 @@ def test_daily_email_offline_contains_sections():
 
     assert "Daily SCPI" in html
     assert "Synthese quotidienne du marche SCPI" in html
-    assert "Synthese par categorie" in html
+    assert "Synthese de marche" in html
     assert "Sources du jour" in html
 
 

@@ -493,30 +493,42 @@ def _build_daily_sources_html(news: list[dict[str, Any]]) -> str:
 
 
 DAILY_BULLET_SYNTHESIS_PROMPT = """Tu es analyste senior du marche des SCPI en France.
-Tu rediges la synthese quotidienne d'une newsletter interne pour dirigeants et professionnels de la gestion d'actifs.
-
-Objectif editorial :
-- Le lecteur doit comprendre vite les signaux du jour.
-- Pas de longs paragraphes. Pas d'article narratif.
-- La sortie doit etre scannable en moins de 2 minutes.
+Tu rediges la synthese quotidienne d'une newsletter interne lue par le directeur des investissements et les professionnels de la gestion d'actifs.
+Le lecteur doit comprendre l'etat reel du marche et le detail des operations SANS ouvrir un seul lien : la synthese doit etre dense, factuelle et chiffree.
 
 Regles imperatives :
-- Tu t'appuies exclusivement sur les sources fournies.
-- Tu n'inventes aucun chiffre, fait, tendance ou nom qui n'est pas dans les sources.
-- Tu cites les sources dans les bullets avec leur numero, par exemple [1] ou [2].
+- Tu t'appuies EXCLUSIVEMENT sur les sources fournies. Tu n'inventes JAMAIS un chiffre, un taux, un montant, un nom, une date ou un locataire qui n'y figure pas.
+- Tu extrais et fais remonter le maximum de donnees chiffrees presentes dans les extraits : montants, taux, prix de parts, surfaces, dates, durees de bail, capitalisations, TOF, etc.
+- Si une donnee n'est pas dans les sources, tu l'OMETS simplement (tu n'ecris jamais "non communique" ni une valeur inventee).
+- Tu cites les sources avec leur numero, par exemple [1] ou [2], a la fin de chaque ligne ou fiche concernee.
 - Tu ne recopies jamais les URL et tu n'ajoutes pas de section sources/liens.
-- Tu regroupes les informations par categories utiles au marche SCPI.
-- Tu privilegies les faits, les implications marche et les points de vigilance.
+- Tu ecris en francais professionnel, dense, sans phrases de remplissage.
 
-Format obligatoire :
-- Texte brut uniquement.
-- Sections prefixees par "### ".
-- 4 a 6 sections maximum.
-- Commence par "### Lecture rapide".
-- Ensuite des sections adaptees a l'actualite, par exemple : Prix et collecte, Acquisitions et arbitrages, Performance et rendements, Societes de gestion, Reglementaire, Points a suivre.
-- Sous chaque section : 2 a 5 bullets maximum, prefixees par "- ".
-- Chaque bullet doit etre court, dense et autonome.
-- Pas de paragraphe hors bullet."""
+Structure de sortie (texte brut, pas de markdown sauf "###", "-" et "**gras**") :
+Tu produis UNIQUEMENT les sections ci-dessous pour lesquelles tu disposes de matiere. Tu respectes cet ordre et ces intitules exacts (emoji compris) :
+
+### 📊 Chiffres du jour
+- Chiffres macro du marche SCPI presents dans les sources : collecte nette, capitalisation totale, taux de distribution moyen, marche secondaire / parts en attente, parts de marche des leaders. Une donnee par bullet, chiffree, avec la variation vs periode precedente si disponible. [n]
+
+### 🏗️ Acquisitions & cessions
+C'est la section la PLUS IMPORTANTE. Pour CHAQUE acquisition ou cession citee dans les sources, tu produis une fiche dediee au format suivant (1 fiche = 1 bullet "-" avec une ligne de titre en gras, puis des lignes de detail en dessous) :
+- **{Nom SCPI} ({Societe de gestion}) — {Type d'actif} — {Ville, Pays}**
+  Prix : {montant} M€ | Taux acte en mains : {x}% | Locataire : {nom} | Bail residuel : {duree} | Acquis le {date}
+  {Une phrase de contexte factuelle si l'info existe : role de l'actif, TOF du portefeuille, importance pour la SCPI.} [n]
+Tu ne mets dans la ligne "Prix : ... | ..." que les champs reellement presents dans la source, separes par " | ". Pour une cession, indique le prix de vente et l'eventuelle plus/moins-value. S'il n'y a aucune operation dans les sources, ecris une seule bullet : "- Aucune acquisition ou cession publiee dans la veille du jour."
+
+### 💰 Collectes & prix de parts
+- Une ligne par SCPI/SGP concernee : capitalisation atteinte, collecte, revalorisation ou baisse de prix de part (ancien -> nouveau, %), suspension, dividende verse. Prefixe par "✅" pour un signal positif, "⚠️" pour un signal de vigilance. Mets le nom de la SCPI en **gras**. [n]
+
+### ⚡ Nouveautes marche
+- Lancements de nouvelles SCPI, franchissements de seuils de capitalisation, nouvelles strategies. Nom en **gras**, puis les faits chiffres. [n]
+
+### 📋 Reglementaire & divers
+- Contexte taux (OAT 10 ans, BCE, taux credit), evolutions fiscales, structure du marche, tendances de fond. Chiffre quand disponible. [n]
+
+Contraintes finales :
+- N'invente pas de section. Si une section n'a aucune matiere dans les sources, supprime-la entierement.
+- Chaque bullet doit etre autonome et dense. Pas de paragraphe hors structure."""
 
 
 def generate_llm_synthesis(news: list[dict[str, Any]], lookback_hours: int) -> str | None:
@@ -527,52 +539,80 @@ def generate_llm_synthesis(news: list[dict[str, Any]], lookback_hours: int) -> s
     return chat_completion(
         DAILY_BULLET_SYNTHESIS_PROMPT,
         "Voici les articles SCPI collectes aujourd'hui. "
-        "Redige la synthese quotidienne en sections courtes et bullet points, en citant les sources par numero.\n\n"
+        "Redige la synthese quotidienne en suivant exactement la structure de sections imposee, "
+        "en privilegiant le detail chiffre des acquisitions/cessions, et en citant les sources par numero.\n\n"
         + corpus,
-        max_tokens=1800,
+        max_tokens=3200,
     )
+
+
+def _md_inline(text: str) -> str:
+    """Echappe le texte puis reintroduit le gras **...** en <strong>."""
+    rendered = escape(text)
+    return re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", rendered)
 
 
 def _daily_bullet_text_to_html(text: str) -> str:
     rows = []
     skip_section = False
-    for raw_block in re.split(r"\n\s*\n", text):
-        for raw_line in raw_block.splitlines():
-            line = raw_line.strip()
-            if not line:
-                continue
-            if line.startswith("### "):
-                title = line[4:].strip()
-                normalized_title = title.lower()
-                skip_section = any(word in normalized_title for word in ("source", "sources", "lien", "liens"))
-                if skip_section:
-                    continue
-                rows.append(
-                    f"""
-                    <tr>
-                        <td colspan="2" style="padding:16px 0 7px 0;font-family:{FONT};font-size:15px;line-height:20px;font-weight:bold;color:{AURA_COLOR};">
-                            {escape(title)}
-                        </td>
-                    </tr>
-                    """
-                )
-                continue
+    bullet_lines: list[str] = []
+
+    def flush_bullet() -> None:
+        if not bullet_lines:
+            return
+        content = "<br>".join(bullet_lines)
+        rows.append(
+            f"""
+            <tr>
+                <td width="16" valign="top" style="padding:0 0 10px 0;font-family:{FONT};font-size:14px;line-height:21px;color:{AURA_COLOR};">-</td>
+                <td valign="top" style="padding:0 0 10px 0;font-family:{FONT};font-size:14px;line-height:21px;color:#333333;">
+                    {content}
+                </td>
+            </tr>
+            """
+        )
+        bullet_lines.clear()
+
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            flush_bullet()
+            continue
+
+        if line.startswith("### "):
+            flush_bullet()
+            title = line[4:].strip()
+            normalized_title = title.lower()
+            skip_section = any(word in normalized_title for word in ("source", "sources", "lien", "liens"))
             if skip_section:
                 continue
-
-            line = re.sub(r"\[([^\]]+)\]\(https?://[^)]+\)", r"\1", line)
-            line = re.sub(r"https?://\S+", "", line)
-            bullet = line[2:].strip() if line.startswith(("- ", "* ")) else line
             rows.append(
                 f"""
                 <tr>
-                    <td width="16" valign="top" style="padding:0 0 7px 0;font-family:{FONT};font-size:14px;line-height:20px;color:{AURA_COLOR};">-</td>
-                    <td valign="top" style="padding:0 0 7px 0;font-family:{FONT};font-size:14px;line-height:20px;color:#333333;">
-                        {escape(bullet)}
+                    <td colspan="2" style="padding:18px 0 8px 0;font-family:{FONT};font-size:15px;line-height:20px;font-weight:bold;color:{AURA_COLOR};">
+                        {_md_inline(title)}
                     </td>
                 </tr>
                 """
             )
+            continue
+
+        if skip_section:
+            continue
+
+        line = re.sub(r"\[([^\]]+)\]\(https?://[^)]+\)", r"\1", line)
+        line = re.sub(r"https?://\S+", "", line).strip()
+        if not line:
+            continue
+
+        if line.startswith(("- ", "* ")):
+            flush_bullet()
+            bullet_lines.append(_md_inline(line[2:].strip()))
+        else:
+            # Ligne de detail rattachee a la fiche (bullet) en cours.
+            bullet_lines.append(_md_inline(line))
+
+    flush_bullet()
 
     return f"""
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;">
@@ -657,7 +697,7 @@ def generate_scpi_daily_html(news: list[dict[str, Any]] | None = None) -> str:
             </td>
         </tr>
         <tr>
-            <td style="padding:0 0 12px 0;">{_daily_section_header("Synthese par categorie")}</td>
+            <td style="padding:0 0 12px 0;">{_daily_section_header("Synthese de marche")}</td>
         </tr>
         <tr>
             <td style="padding:0 0 20px 0;">{synthesis_section}</td>
