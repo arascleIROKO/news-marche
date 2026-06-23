@@ -568,7 +568,7 @@ def generate_llm_synthesis(news: list[dict[str, Any]], lookback_hours: int) -> s
         "Redige la synthese quotidienne en suivant exactement la structure de sections imposee, "
         "en privilegiant le detail chiffre des acquisitions/cessions, et en citant les sources par numero.\n\n"
         + corpus,
-        max_tokens=4500,
+        max_tokens=6000,
     )
 
 
