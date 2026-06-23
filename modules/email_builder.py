@@ -170,8 +170,11 @@ def _wrap_daily_email(title: str, kicker: str, headline: str, subtitle: str, bod
 <body style="margin:0;padding:0;background-color:{BRAND_BG};">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{BRAND_BG}" style="background-color:{BRAND_BG};border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;">
         <tr>
-            <td align="center" style="padding:20px 0;">
-                <table role="presentation" width="{EMAIL_WIDTH}" cellpadding="0" cellspacing="0" border="0" align="center" style="width:{EMAIL_WIDTH}px;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;">
+            <td align="center" style="padding:20px 12px;">
+                <!--[if mso]>
+                <table role="presentation" width="{EMAIL_WIDTH}" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td>
+                <![endif]-->
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" align="center" style="max-width:{EMAIL_WIDTH}px;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;">
                     <tr>
                         <td bgcolor="{BRAND_PANEL}" style="background-color:{BRAND_PANEL};padding:18px 24px;border:1px solid #ece8de;font-family:{FONT};">
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">

@@ -31,13 +31,13 @@ def test_daily_html_groups_news_as_category_bullets_and_sources():
             "source": "Exemple Media",
             "published_at": datetime.now(timezone.utc),
             "category_key": "acquisitions_cessions",
-            "category_label": "Acquisitions & cessions immobiliÃ¨res",
+            "category_label": "Acquisitions & cessions immobilières",
         }
     ]
     html = generate_scpi_daily_html(news)
 
     assert "Iroko Zen annonce une acquisition logistique" in html
-    assert "Acquisitions &amp; cessions immobiliÃ¨res" in html
+    assert "Acquisitions &amp; cessions immobilières" in html
     assert "Sources du jour" in html
 
 

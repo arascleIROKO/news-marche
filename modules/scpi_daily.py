@@ -319,9 +319,10 @@ def _build_key_figures_html(news: list[dict[str, Any]], lookback_hours: int) -> 
     for label, value in figures:
         cells += f"""
         <td width="25%" align="center" bgcolor="#f9f9f9" style="background-color:#f9f9f9;padding:12px 6px;border:1px solid #eeeeee;font-family:{FONT};">
-            <span style="font-family:{FONT};font-size:22px;font-weight:bold;color:{AURA_COLOR};">{escape(value)}</span>
-            <br>
-            <span style="font-family:{FONT};font-size:11px;color:#666666;text-transform:uppercase;">{escape(label)}</span>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                <tr><td align="center" style="font-family:{FONT};font-size:22px;line-height:28px;font-weight:bold;color:{AURA_COLOR};">{escape(value)}</td></tr>
+                <tr><td align="center" style="font-family:{FONT};font-size:11px;line-height:16px;color:#666666;text-transform:uppercase;">{escape(label)}</td></tr>
+            </table>
         </td>
         """
     return f"""
@@ -350,13 +351,18 @@ def _build_sgp_radar_html(news: list[dict[str, Any]]) -> str:
                 <td style="padding:8px 10px;border-bottom:1px solid #eeeeee;font-family:{FONT};font-weight:bold;">{escape(entry["sgp"])}</td>
                 <td align="center" style="padding:8px 10px;border-bottom:1px solid #eeeeee;font-family:{FONT};color:#555555;">{entry["count"]}</td>
                 <td style="padding:8px 10px;border-bottom:1px solid #eeeeee;font-family:{FONT};">
-                    <a href="{escape(latest["link"])}" style="font-family:{FONT};color:{AURA_COLOR};text-decoration:none;">
-                        {escape(latest["title"])}
-                    </a>
-                    <br>
-                    <span style="font-family:{FONT};font-size:11px;color:#888888;">
-                        {escape(latest["source"])} - {_format_date(latest["published_at"])}
-                    </span>
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                        <tr>
+                            <td style="font-family:{FONT};font-size:13px;line-height:19px;">
+                                <a href="{escape(latest["link"])}" style="font-family:{FONT};color:{AURA_COLOR};text-decoration:none;">{escape(latest["title"])}</a>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="font-family:{FONT};font-size:11px;line-height:16px;color:#888888;padding-top:2px;">
+                                {escape(latest["source"])} - {_format_date(latest["published_at"])}
+                            </td>
+                        </tr>
+                    </table>
                 </td>
             </tr>
             """
@@ -450,11 +456,25 @@ def _build_daily_fallback_html(news: list[dict[str, Any]], lookback_hours: int) 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f7fbf7" style="background-color:#f7fbf7;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;">
         <tr>
             <td width="4" bgcolor="#00C982" style="background-color:#00C982;font-size:0;line-height:0;">&nbsp;</td>
-            <td style="padding:14px 16px;font-family:{FONT};font-size:14px;line-height:21px;color:#333333;">
-                <strong style="color:#00C982;text-transform:uppercase;font-size:12px;">Synthese du jour</strong><br>
-                {escape(commentary)}
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-top:10px;">
-                    {bullet_rows}
+            <td style="padding:14px 16px;font-family:{FONT};">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                    <tr>
+                        <td style="font-family:{FONT};font-size:12px;line-height:18px;font-weight:bold;color:#00C982;text-transform:uppercase;padding-bottom:6px;">
+                            Synthese du jour
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="font-family:{FONT};font-size:14px;line-height:21px;color:#333333;padding-bottom:10px;">
+                            {escape(commentary)}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                                {bullet_rows}
+                            </table>
+                        </td>
+                    </tr>
                 </table>
             </td>
         </tr>
@@ -479,13 +499,19 @@ def _build_daily_sources_html(news: list[dict[str, Any]]) -> str:
             <td valign="top" width="32" style="padding:10px 0;border-bottom:1px solid #eeeeee;font-family:{FONT};font-size:12px;line-height:18px;color:#666666;">
                 [{index}]
             </td>
-            <td valign="top" style="padding:10px 0;border-bottom:1px solid #eeeeee;font-family:{FONT};font-size:13px;line-height:19px;color:#333333;">
-                <a href="{escape(item["link"])}" style="font-family:{FONT};font-size:13px;line-height:19px;color:{AURA_COLOR};font-weight:bold;text-decoration:none;">
-                    {escape(item["title"])}
-                </a><br>
-                <span style="font-family:{FONT};font-size:12px;line-height:18px;color:#777777;">
-                    {escape(item["source"])} - {_format_date(item["published_at"])}
-                </span>
+            <td valign="top" style="padding:10px 0;border-bottom:1px solid #eeeeee;font-family:{FONT};">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                    <tr>
+                        <td style="font-family:{FONT};font-size:13px;line-height:19px;">
+                            <a href="{escape(item["link"])}" style="font-family:{FONT};font-size:13px;line-height:19px;color:{AURA_COLOR};font-weight:bold;text-decoration:none;">{escape(item["title"])}</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="font-family:{FONT};font-size:12px;line-height:18px;color:#777777;padding-top:2px;">
+                            {escape(item["source"])} - {_format_date(item["published_at"])}
+                        </td>
+                    </tr>
+                </table>
             </td>
         </tr>
         """
@@ -542,7 +568,7 @@ def generate_llm_synthesis(news: list[dict[str, Any]], lookback_hours: int) -> s
         "Redige la synthese quotidienne en suivant exactement la structure de sections imposee, "
         "en privilegiant le detail chiffre des acquisitions/cessions, et en citant les sources par numero.\n\n"
         + corpus,
-        max_tokens=3200,
+        max_tokens=4500,
     )
 
 
@@ -560,7 +586,14 @@ def _daily_bullet_text_to_html(text: str) -> str:
     def flush_bullet() -> None:
         if not bullet_lines:
             return
-        content = "<br>".join(bullet_lines)
+        if len(bullet_lines) == 1:
+            content = bullet_lines[0]
+        else:
+            inner_rows = "".join(
+                f"""<tr><td style="padding:0 0 3px 0;font-family:{FONT};font-size:14px;line-height:21px;color:#333333;">{line}</td></tr>"""
+                for line in bullet_lines
+            )
+            content = f"""<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">{inner_rows}</table>"""
         rows.append(
             f"""
             <tr>
