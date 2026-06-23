@@ -12,18 +12,49 @@ from html import escape
 
 import requests
 
-OPENAI_API_URL = "https://api.openai.com/v1/chat/completions"
-DEFAULT_MODEL = "gpt-5"
+OPENAI_CHAT_URL = "https://api.openai.com/v1/chat/completions"
+OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses"
+
+DEFAULT_MODEL = "gpt-4o-mini-search-preview"
 FALLBACK_MODEL = "gpt-4o"
+
+# Modeles qui utilisent l'API Responses (web search integre)
+RESPONSES_API_MODELS = {"gpt-4o-mini-search-preview", "gpt-4o-search-preview"}
 
 
 def log(message: str) -> None:
     print(message, file=sys.stderr)
 
 
-def _call_model(api_key: str, model: str, system_prompt: str, user_prompt: str, max_tokens: int) -> str | None:
+def _call_responses_model(api_key: str, model: str, system_prompt: str, user_prompt: str, max_tokens: int) -> str | None:
+    """Appel via API Responses (modeles search-preview avec web_search_preview tool)."""
     response = requests.post(
-        OPENAI_API_URL,
+        OPENAI_RESPONSES_URL,
+        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+        json={
+            "model": model,
+            "instructions": system_prompt,
+            "input": user_prompt,
+            "max_output_tokens": max_tokens,
+            "tools": [{"type": "web_search_preview"}],
+        },
+        timeout=120,
+    )
+    response.raise_for_status()
+    data = response.json()
+    for item in data.get("output", []):
+        if item.get("type") == "message":
+            for content_block in item.get("content", []):
+                if content_block.get("type") == "output_text":
+                    text = content_block.get("text", "").strip()
+                    return text or None
+    return None
+
+
+def _call_chat_model(api_key: str, model: str, system_prompt: str, user_prompt: str, max_tokens: int) -> str | None:
+    """Appel via API Chat Completions (modeles standard)."""
+    response = requests.post(
+        OPENAI_CHAT_URL,
         headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
         json={
             "model": model,
@@ -39,6 +70,12 @@ def _call_model(api_key: str, model: str, system_prompt: str, user_prompt: str, 
     response.raise_for_status()
     content = response.json()["choices"][0]["message"]["content"].strip()
     return content or None
+
+
+def _call_model(api_key: str, model: str, system_prompt: str, user_prompt: str, max_tokens: int) -> str | None:
+    if model in RESPONSES_API_MODELS:
+        return _call_responses_model(api_key, model, system_prompt, user_prompt, max_tokens)
+    return _call_chat_model(api_key, model, system_prompt, user_prompt, max_tokens)
 
 
 def chat_completion(system_prompt: str, user_prompt: str, max_tokens: int = 1800) -> str | None:
