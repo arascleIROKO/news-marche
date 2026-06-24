@@ -15,7 +15,7 @@ import requests
 OPENAI_CHAT_URL = "https://api.openai.com/v1/chat/completions"
 OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses"
 
-DEFAULT_MODEL = "gpt-4o-mini-search-preview"
+DEFAULT_MODEL = "gpt-4.5-preview"
 FALLBACK_MODEL = "gpt-4o"
 
 # Modeles qui utilisent l'API Responses (web search integre)
