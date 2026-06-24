@@ -40,13 +40,18 @@ def main() -> int:
     else:
         html_scpi = safe_section("Synthèse quotidienne du marché SCPI", generate_scpi_daily_html, warnings)
 
+    if warnings:
+        for w in warnings:
+            print(f"[WARN] {w}")
+
     final_html = generate_scpi_daily_email_html(html_scpi, warnings)
     subject = build_subject()
 
     if args.output:
         args.output.write_text(final_html, encoding="utf-8")
+        print(f"HTML ecrit dans {args.output} ({len(final_html)} car.)")
 
-    if args.dry_run:
+    if args.dry_run or args.offline:
         payload = build_payload(subject, final_html, warnings)
         print(f"DRY_RUN status={payload['status']} warnings={len(warnings)}")
         return 0
@@ -58,6 +63,8 @@ def main() -> int:
         print("Relancez avec --dry-run pour tester sans webhook.", file=sys.stderr)
         return 2
 
+    if warnings:
+        print(f"[WARN] {len(warnings)} avertissement(s) inclus dans le payload")
     print(f"Webhook Make appele avec succes: HTTP {result['status_code']}")
     return 0
 

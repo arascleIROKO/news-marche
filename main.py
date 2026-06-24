@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+import traceback
 from datetime import datetime
 from pathlib import Path
 from typing import Callable
@@ -36,7 +37,10 @@ def safe_section(name: str, generator: Callable[[], str], warnings: list[str]) -
     try:
         return generator()
     except Exception as exc:
-        warnings.append(f"{name}: {exc}")
+        msg = f"{name}: {exc}"
+        warnings.append(msg)
+        print(f"[ERROR] {msg}", flush=True)
+        traceback.print_exc()
         return f"""
         <section>
             <h2>{name}</h2>
@@ -49,7 +53,10 @@ def safe_section_data(name: str, collector: Callable[[], list], warnings: list[s
     try:
         return collector()
     except Exception as exc:
-        warnings.append(f"{name}: {exc}")
+        msg = f"{name}: {exc}"
+        warnings.append(msg)
+        print(f"[ERROR] {msg}", flush=True)
+        traceback.print_exc()
         return []
 
 
