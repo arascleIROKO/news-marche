@@ -296,7 +296,7 @@ Pour CHAQUE acquisition ou cession citee dans les sources du jour, tu produis un
   {Une phrase de contexte factuelle si l'info existe dans la source.} [n]
 IMPORTANT : tu ne mets dans la ligne "Prix : ... | ..." QUE les champs reellement ecrits dans la source. Si le prix n'est pas mentionne, la ligne Prix est absente. Si le locataire n'est pas mentionne, le champ Locataire est absent. Tu ne completes JAMAIS un champ manquant avec une valeur estimee ou inventee.
 Pour une cession, indique prix de vente et plus/moins-value UNIQUEMENT si presentes dans la source.
-Si aucune operation n'est presente dans les sources du jour : RECHERCHE via web les acquisitions et cessions SCPI les plus recentes disponibles publiquement, toutes SCPI et societes de gestion confondues. Remonte aussi loin que necessaire dans le temps — bulletins trimestriels (BT), communiques de presse, articles de presse specialisee (Pierrepapier, France SCPI, SCPI-Online, L'AGEFI, La Tribune Immo) — pour trouver au moins 2 operations reelles avec leur date. Presente chaque operation avec le meme format de fiche et indique explicitement la date de l'operation ou de publication. Ne laisse pas cette section vide.
+Si aucune operation n'est presente dans les sources du jour : RECHERCHE via web les acquisitions et cessions SCPI les plus recentes disponibles publiquement, toutes SCPI et societes de gestion confondues. Remonte jusqu'en avril 2026 si necessaire — bulletins trimestriels (BT Q1 2026), communiques de presse, articles de presse specialisee (Pierrepapier, France SCPI, SCPI-Online, L'AGEFI, La Tribune Immo). Cherche avec des requetes comme "acquisition SCPI 2026 site:pierrepapier.fr" ou "cession SCPI immeuble 2026". Presente au moins 2 operations reelles avec le meme format de fiche et indique la date reelle de l'operation ou de la publication. Ne laisse pas cette section vide.
 
 ### 💰 Collectes & prix de parts
 - Une ligne par SCPI/SGP concernee : capitalisation atteinte, collecte, revalorisation ou baisse de prix de part (ancien -> nouveau, %), suspension, dividende verse. Prefixe par "✅" pour un signal positif, "⚠️" pour un signal de vigilance. Mets le nom de la SCPI en **gras**. [n]
@@ -305,7 +305,7 @@ Si aucune operation n'est presente dans les sources du jour : RECHERCHE via web 
 Surveille explicitement les actualites des concurrents directs : Corum (Origin, XL, Eurion), Sofidy (Immorente, Efimmo), Wemo/Theoreim, Perial (PF Hospitalite, PF Grand Paris), Remake (Live), La Francaise (LF Opportunite Immo), Primonial REIM (Primopierre, Primovie), Euryale (Pierval Sante), Norma Capital (Vendome Regions), Paref (Interpierre), Atland Voisin (Epargne Fonciere).
 Pour chaque concurrent cite dans les sources ou identifie via recherche web :
 - **{Nom SGP} / {Nom SCPI}** : action recente (acquisition, collecte, revalorisation, lancement, communication, suspension...), avec chiffre si disponible, et date de l'annonce ou du document source. [n]
-Si les sources du jour ne mentionnent pas de concurrent : RECHERCHE activement via web chacun des concurrents listes ci-dessus. Remonte dans leurs bulletins trimestriels (BT), communiques de presse, pages SGP, articles de presse specialisee pour trouver leurs dernieres actualites disponibles (acquisition, prix de part, collecte, lancement, suspension). Indique toujours la date du document ou de l'evenement trouve. Remonte aussi loin que necessaire pour ne pas laisser cette section vide.
+Si les sources du jour ne mentionnent pas de concurrent : RECHERCHE activement via web chacun des concurrents listes ci-dessus. Remonte jusqu'en avril 2026 si necessaire — bulletins trimestriels Q1 2026, communiques de presse, pages SGP (corum.eu, sofidy.com, perial.com, remake-live.fr, euryale.fr, primonialreim.fr), articles de presse specialisee. Cherche par exemple "Corum Origin acquisition 2026", "Sofidy Immorente bulletin 2026", "Remake Live acquisition immeuble". Pour chaque concurrent trouve, indique la date du document ou de l'evenement. Remonte jusqu'en avril 2026 pour ne pas laisser cette section vide.
 IMPORTANT : ne cite un concurrent QUE si tu as une source reelle verifiable. N'invente aucune actualite. Si apres recherche aucune information n'est trouvee pour un concurrent, ne le cite pas.
 
 ### ⚡ Nouveautes marche
@@ -322,14 +322,35 @@ Contraintes finales :
 
 def generate_llm_synthesis(news: list[dict[str, Any]], lookback_hours: int) -> str | None:
     """Demande au LLM une synthese courte par categories, adaptee a la daily."""
-    if not news:
-        return None
-    corpus = _build_synthesis_corpus(news, lookback_hours)
+    corpus = _build_synthesis_corpus(news, lookback_hours) if news else "(Aucun article RSS collecte aujourd'hui.)"
+
+    search_instructions = """
+Avant de rediger, effectue les recherches web suivantes pour combler les sections vides.
+Utilise des requetes precises, remonte jusqu'en avril 2026 si necessaire.
+
+RECHERCHES OBLIGATOIRES si les sources RSS ne mentionnent pas d'acquisition ou de cession :
+- "acquisition SCPI 2026 site:pierrepapier.fr"
+- "acquisition SCPI 2026 site:france-scpi.fr"
+- "cession SCPI 2026 site:agefi.fr OR site:latribune.fr"
+- "SCPI acquisition immeuble 2026"
+- "bulletin trimestriel SCPI acquisition 2026"
+
+RECHERCHES OBLIGATOIRES pour la veille concurrentielle si les sources RSS sont vides :
+- "Corum Origin acquisition 2026" ou "Corum XL bulletin trimestriel 2026"
+- "Sofidy Immorente acquisition 2026"
+- "Remake Live acquisition 2026"
+- "Perial PF Hospitalite 2026"
+- "Primonial REIM Primopierre 2026"
+- "Euryale Pierval Sante 2026"
+- "Theoreim Wemo acquisition 2026"
+
+Pour chaque recherche, lis les resultats et extrait les faits chiffres reels (montant, adresse, locataire, type d'actif, date). Ne presente QUE les resultats reels trouves.
+"""
+
     return chat_completion(
         DAILY_BULLET_SYNTHESIS_PROMPT,
-        "Voici les articles SCPI collectes aujourd'hui. "
-        "Redige la synthese quotidienne en suivant exactement la structure de sections imposee, "
-        "en privilegiant le detail chiffre des acquisitions/cessions, et en citant les sources par numero.\n\n"
+        search_instructions
+        + "\nVoici les articles SCPI collectes aujourd'hui (sources RSS) :\n\n"
         + corpus,
         max_tokens=6000,
     )
