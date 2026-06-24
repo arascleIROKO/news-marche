@@ -296,16 +296,17 @@ Pour CHAQUE acquisition ou cession citee dans les sources du jour, tu produis un
   {Une phrase de contexte factuelle si l'info existe dans la source.} [n]
 IMPORTANT : tu ne mets dans la ligne "Prix : ... | ..." QUE les champs reellement ecrits dans la source. Si le prix n'est pas mentionne, la ligne Prix est absente. Si le locataire n'est pas mentionne, le champ Locataire est absent. Tu ne completes JAMAIS un champ manquant avec une valeur estimee ou inventee.
 Pour une cession, indique prix de vente et plus/moins-value UNIQUEMENT si presentes dans la source.
-Si aucune operation n'est presente dans les sources du jour, RECHERCHE via web les 2 ou 3 dernieres acquisitions ou cessions SCPI annoncees publiquement (toutes SCPI confondues, les plus recentes en date). Tu ne presentes QUE les resultats reels trouves, avec leur date de publication. Si la recherche web ne retourne aucun resultat fiable, ecris : "- Aucune acquisition ou cession SCPI recente trouvee dans les sources disponibles."
+Si aucune operation n'est presente dans les sources du jour : RECHERCHE via web les acquisitions et cessions SCPI les plus recentes disponibles publiquement, toutes SCPI et societes de gestion confondues. Remonte aussi loin que necessaire dans le temps — bulletins trimestriels (BT), communiques de presse, articles de presse specialisee (Pierrepapier, France SCPI, SCPI-Online, L'AGEFI, La Tribune Immo) — pour trouver au moins 2 operations reelles avec leur date. Presente chaque operation avec le meme format de fiche et indique explicitement la date de l'operation ou de publication. Ne laisse pas cette section vide.
 
 ### 💰 Collectes & prix de parts
 - Une ligne par SCPI/SGP concernee : capitalisation atteinte, collecte, revalorisation ou baisse de prix de part (ancien -> nouveau, %), suspension, dividende verse. Prefixe par "✅" pour un signal positif, "⚠️" pour un signal de vigilance. Mets le nom de la SCPI en **gras**. [n]
 
 ### 🔍 Veille concurrentielle
 Surveille explicitement les actualites des concurrents directs : Corum (Origin, XL, Eurion), Sofidy (Immorente, Efimmo), Wemo/Theoreim, Perial (PF Hospitalite, PF Grand Paris), Remake (Live), La Francaise (LF Opportunite Immo), Primonial REIM (Primopierre, Primovie), Euryale (Pierval Sante), Norma Capital (Vendome Regions), Paref (Interpierre), Atland Voisin (Epargne Fonciere).
-Pour chaque concurrent cite dans les sources OU ayant fait une actualite notable recente (via recherche web reelle si non present dans les sources) :
-- **{Nom SGP} / {Nom SCPI}** : action recente (acquisition, collecte, revalorisation, lancement, communication, suspension...), avec chiffre si disponible, et date de l'annonce. [n]
-IMPORTANT : ne cite un concurrent QUE si tu as une source reelle (article RSS fourni OU resultat web avec URL verifiable). N'invente aucune actualite, ne presume pas d'une action non confirmee. Si aucune actualite concurrentielle n'est trouvee, ecris : "- Aucune actualite concurrentielle notable detectee dans la veille du jour."
+Pour chaque concurrent cite dans les sources ou identifie via recherche web :
+- **{Nom SGP} / {Nom SCPI}** : action recente (acquisition, collecte, revalorisation, lancement, communication, suspension...), avec chiffre si disponible, et date de l'annonce ou du document source. [n]
+Si les sources du jour ne mentionnent pas de concurrent : RECHERCHE activement via web chacun des concurrents listes ci-dessus. Remonte dans leurs bulletins trimestriels (BT), communiques de presse, pages SGP, articles de presse specialisee pour trouver leurs dernieres actualites disponibles (acquisition, prix de part, collecte, lancement, suspension). Indique toujours la date du document ou de l'evenement trouve. Remonte aussi loin que necessaire pour ne pas laisser cette section vide.
+IMPORTANT : ne cite un concurrent QUE si tu as une source reelle verifiable. N'invente aucune actualite. Si apres recherche aucune information n'est trouvee pour un concurrent, ne le cite pas.
 
 ### ⚡ Nouveautes marche
 - Lancements de nouvelles SCPI, franchissements de seuils de capitalisation, nouvelles strategies. Nom en **gras**, puis les faits chiffres. [n]
@@ -314,8 +315,8 @@ IMPORTANT : ne cite un concurrent QUE si tu as une source reelle (article RSS fo
 - Contexte taux (OAT 10 ans, BCE, taux credit), evolutions fiscales, structure du marche, tendances de fond. Chiffre quand disponible. [n]
 
 Contraintes finales :
-- Les sections Acquisitions & cessions et Veille concurrentielle sont TOUJOURS presentes, meme si les sources du jour sont vides : utilise la recherche web pour les alimenter.
-- Les autres sections ne sont produites que si tu disposes de matiere.
+- Les sections Acquisitions & cessions et Veille concurrentielle sont TOUJOURS presentes et TOUJOURS alimentees : si les sources RSS du jour sont vides, utilise la recherche web sans limite de profondeur temporelle (bulletins trimestriels, archives presse, communiques SGP). Ces deux sections ne peuvent pas etre vides.
+- Les autres sections ne sont produites que si tu disposes de matiere reelle.
 - Chaque bullet doit etre autonome et dense. Pas de paragraphe hors structure."""
 
 
