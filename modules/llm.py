@@ -48,7 +48,8 @@ def _call_responses_model(api_key: str, model: str, system_prompt: str, user_pro
                 if content_block.get("type") == "output_text":
                     text = content_block.get("text", "").strip()
                     return text or None
-    return None
+    output_types = [i.get("type") for i in data.get("output", [])]
+    raise ValueError(f"Responses API: aucun bloc message dans la reponse (types: {output_types})")
 
 
 def _call_chat_model(api_key: str, model: str, system_prompt: str, user_prompt: str, max_tokens: int) -> str | None:
@@ -93,7 +94,7 @@ def chat_completion(system_prompt: str, user_prompt: str, max_tokens: int = 1800
         return result
     except Exception as exc:
         log(f"LLM: echec {model} — {exc}")
-        if model == FALLBACK_MODEL:
+        if model not in RESPONSES_API_MODELS:
             return None
         log(f"LLM: fallback vers {FALLBACK_MODEL}")
         try:

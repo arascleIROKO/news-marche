@@ -15,7 +15,7 @@ from xml.etree import ElementTree
 import requests
 
 from modules.email_builder import FONT, highlight_box
-from modules.llm import chat_completion, synthesis_text_to_html
+from modules.llm import chat_completion
 
 
 AURA_COLOR = "#071429"

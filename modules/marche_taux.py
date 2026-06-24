@@ -498,9 +498,11 @@ def _build_compact_rates_html(data: list[dict[str, Any]]) -> str:
         sign = "+" if diff >= 0 else ""
         cells += f"""
         <td width="33.33%" valign="top" style="padding:8px 9px;border:1px solid #eeeeee;font-family:{FONT};">
-            <div style="font-family:{FONT};font-size:11px;line-height:15px;color:#667085;font-weight:bold;text-transform:uppercase;">{escape(item["label"])}</div>
-            <div style="font-family:{FONT};font-size:17px;line-height:22px;color:#333333;font-weight:bold;margin-top:2px;">{format_number(item["value"], decimals)}</div>
-            <div style="font-family:{FONT};font-size:12px;line-height:16px;color:{color};">7j : {sign}{format_number(diff, decimals)}</div>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                <tr><td style="font-family:{FONT};font-size:11px;line-height:15px;color:#667085;font-weight:bold;">{escape(item["label"]).upper()}</td></tr>
+                <tr><td style="font-family:{FONT};font-size:17px;line-height:22px;color:#333333;font-weight:bold;padding-top:2px;">{format_number(item["value"], decimals)}</td></tr>
+                <tr><td style="font-family:{FONT};font-size:12px;line-height:16px;color:{color};">7j : {sign}{format_number(diff, decimals)}</td></tr>
+            </table>
         </td>
         """
         if index % 3 == 0 and index != min(len(selected), 6):
@@ -530,28 +532,6 @@ def generate_taux_html(data: list[dict[str, Any]] | None = None) -> str:
             <h2 style="font-family:{FONT};color:{AURA_COLOR};font-size:20px;margin:0 0 8px 0;">2. Marché des taux</h2>
             <p style="font-family:{FONT};font-size:13px;color:#555555;margin:0;">Données temporairement indisponibles pour le marché des taux le {date_fr}.</p>
         </div>
-        """
-
-    rows_html = ""
-    for item in data:
-        decimals = 2 if item["is_index"] else 4
-        diff = item["weekly_diff"]
-        color = "#008000" if diff >= 0 else "#db0011"
-        sign = "+" if diff >= 0 else ""
-        trend, trend_color = _trend_label(diff, item["is_index"], item["label"])
-        rows_html += f"""
-        <tr>
-            <td style="padding:8px 10px;border-bottom:1px solid #eeeeee;">{item["label"]}</td>
-            <td style="padding:8px 10px;border-bottom:1px solid #eeeeee;text-align:right;font-weight:bold;">
-                {format_number(item["value"], decimals)}
-            </td>
-            <td style="padding:8px 10px;border-bottom:1px solid #eeeeee;text-align:right;color:{color};">
-                {sign}{format_number(diff, decimals)}
-            </td>
-            <td style="padding:8px 10px;border-bottom:1px solid #eeeeee;text-align:right;color:{trend_color};">
-                {trend}
-            </td>
-        </tr>
         """
 
     charts_html = ""
