@@ -168,43 +168,57 @@ def _wrap_daily_email(title: str, kicker: str, headline: str, subtitle: str, bod
     <title>{escape(title)} - {date_fr}</title>
 </head>
 <body style="margin:0;padding:0;background-color:{BRAND_BG};">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{BRAND_BG}" style="background-color:{BRAND_BG};border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{BRAND_BG}" style="background-color:{BRAND_BG};border-collapse:collapse;">
         <tr>
             <td align="center" style="padding:24px 10px;">
                 <!--[if mso]>
                 <table role="presentation" width="{EMAIL_WIDTH}" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td>
                 <![endif]-->
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" align="center" style="max-width:{EMAIL_WIDTH}px;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" align="center" style="max-width:{EMAIL_WIDTH}px;border-collapse:collapse;">
                     <tr>
-                        <td bgcolor="{BRAND_PANEL}" style="background-color:{BRAND_PANEL};padding:20px 24px 18px 24px;border:1px solid #ece8de;">
-                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                        <td bgcolor="{BRAND_PANEL}" style="background-color:{BRAND_PANEL};border:1px solid #ece8de;padding:0;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;">
                                 <tr>
-                                    <td style="font-family:{FONT};font-size:30px;line-height:30px;font-weight:900;color:{BRAND_GREEN};">
-                                        IROKO.
+                                    <td style="padding:20px 24px 18px 24px;border-bottom:1px solid #ece8de;">
+                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                                            <tr>
+                                                <td style="font-family:{FONT};font-size:30px;line-height:30px;font-weight:bold;color:{BRAND_GREEN};">
+                                                    IROKO.
+                                                </td>
+                                                <td align="right" style="font-family:{FONT};font-size:13px;color:{BRAND_NAVY};font-weight:bold;">
+                                                    {date_fr}
+                                                </td>
+                                            </tr>
+                                        </table>
                                     </td>
-                                    <td align="right" style="font-family:{FONT};font-size:13px;color:{BRAND_NAVY};font-weight:bold;">
-                                        {date_fr}
+                                </tr>
+                                <tr>
+                                    <td style="padding:18px 24px 18px 24px;border-bottom:1px solid #ece8de;">
+                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                                            <tr>
+                                                <td style="font-family:{FONT};font-size:12px;line-height:18px;color:{BRAND_GREEN};font-weight:bold;">
+                                                    {escape(kicker.upper())}
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding-top:8px;font-family:{FONT};font-size:26px;line-height:32px;color:{BRAND_NAVY};font-weight:bold;">
+                                                    {escape(headline)}
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding-top:8px;font-family:{FONT};font-size:15px;line-height:22px;color:{BRAND_MUTED};">
+                                                    {escape(subtitle)}
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:20px 24px 24px 24px;">
+                                        {body_html}
                                     </td>
                                 </tr>
                             </table>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td bgcolor="{BRAND_PANEL}" style="background-color:{BRAND_PANEL};padding:18px 24px 8px 24px;border-left:1px solid #ece8de;border-right:1px solid #ece8de;">
-                            <div style="font-family:{FONT};font-size:12px;line-height:18px;color:{BRAND_GREEN};font-weight:bold;text-transform:uppercase;">
-                                {escape(kicker)}
-                            </div>
-                            <div style="font-family:{FONT};font-size:28px;line-height:34px;color:{BRAND_NAVY};font-weight:800;padding-top:8px;">
-                                {escape(headline)}
-                            </div>
-                            <div style="font-family:{FONT};font-size:15px;line-height:22px;color:{BRAND_MUTED};padding-top:8px;">
-                                {escape(subtitle)}
-                            </div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td bgcolor="{BRAND_PANEL}" style="background-color:{BRAND_PANEL};padding:18px 24px 24px 24px;border-left:1px solid #ece8de;border-right:1px solid #ece8de;border-bottom:1px solid #ece8de;">
-                            {body_html}
                         </td>
                     </tr>
                 </table>
