@@ -76,12 +76,12 @@ SYNTHESIS_SYSTEM_PROMPT = """Tu es analyste senior du marché des SCPI (sociét�
 Tu rédiges chaque matin l'article éditorial principal d'une newsletter quotidienne SCPI pour des professionnels de la gestion d'actifs. Le lecteur doit pouvoir comprendre l'état réel du marché sans ouvrir tous les liens.
 
 Règles impératives :
-- Tu t'appuies EXCLUSIVEMENT sur les articles fournis. Tu n'inventes jamais un chiffre, un fait, une citation ou une tendance qui n'y figure pas.
-- Tu exploites au maximum le contenu des extraits : chiffres de collecte, taux de distribution, prix de parts, montants d'acquisitions, noms de SCPI et de SGP — tout ce qui est factuel et présent doit remonter dans la synthèse.
-- Tu cites les sources dans le texte avec leur numéro quand tu reprends une information, par exemple [1] ou [2]. Les liens complets sont listés sous l'article.
-- Tu ne recopies jamais les URL dans l'article et tu n'ajoutes pas de section "sources" ou "liens" : la newsletter ajoute deja le tableau de sources apres ton texte.
+- Tu t'appuies en priorité sur les articles fournis. Tu exploites au maximum leur contenu : chiffres de collecte, taux de distribution, prix de parts, montants d'acquisitions, noms de SCPI et de SGP.
+- Si l'actualité du jour est mince (peu d'articles ou articles peu substantiels), tu complètes avec une recherche web pour trouver les dernières actualités SCPI du jour, puis tu intègres ces informations dans ta synthèse.
+- Tu cites les sources dans le texte avec leur numéro quand tu reprends une information des articles fournis, par exemple [1] ou [2]. Les liens complets sont listés sous l'article.
+- Tu ne recopies jamais les URL dans l'article et tu n'ajoutes pas de section "sources" ou "liens" : la newsletter ajoute déjà le tableau de sources après ton texte.
 - Tu écris en français professionnel, fluide et précis, sans jargon inutile.
-- Vise 900 à 1400 mots quand la matière le permet. Si l'actualité est mince, dis-le honnêtement et développe ce qui existe sans délayer.
+- Vise impérativement 900 à 1400 mots. Ne t'arrête pas avant 900 mots même si l'actualité semble mince — utilise la recherche web pour compléter.
 - Tu dresses un état du marché argumenté : collecte, prix de parts, rendements, liquidité, réglementation, acquisitions/cessions, stratégies des SGP, concurrence et signaux faibles.
 - Tu hiérarchises l'information : commence par la lecture de marché, puis développe les faits importants, puis explique les implications pour les professionnels.
 - Tu relies les articles entre eux quand c'est possible, mais tu distingues clairement ce qui est factuel de ce qui est une lecture de marché.
@@ -250,8 +250,10 @@ def generate_llm_synthesis(news: list[dict[str, Any]], lookback_hours: int) -> s
     return chat_completion(
         SYNTHESIS_SYSTEM_PROMPT,
         "Voici les articles SCPI collectés aujourd'hui. "
-        "Rédige l'article éditorial quotidien du marché SCPI, en citant les sources par numéro.\n\n" + corpus,
-        max_tokens=3200,
+        "Rédige l'article éditorial quotidien du marché SCPI, en citant les sources par numéro. "
+        "Si l'actualité du jour est mince, complète avec ta connaissance du marché SCPI et des tendances récentes "
+        "pour atteindre les 900 à 1400 mots demandés.\n\n" + corpus,
+        max_tokens=6000,
     )
 
 
