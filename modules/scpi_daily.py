@@ -296,7 +296,7 @@ Pour CHAQUE acquisition ou cession citee dans les sources du jour, tu produis un
   {Une phrase de contexte factuelle si l'info existe dans la source.} [n]
 IMPORTANT : tu ne mets dans la ligne "Prix : ... | ..." QUE les champs reellement ecrits dans la source. Si le prix n'est pas mentionne, la ligne Prix est absente. Si le locataire n'est pas mentionne, le champ Locataire est absent. Tu ne completes JAMAIS un champ manquant avec une valeur estimee ou inventee.
 Pour une cession, indique prix de vente et plus/moins-value UNIQUEMENT si presentes dans la source.
-Si aucune operation n'est presente dans les sources du jour : RECHERCHE via web les acquisitions et cessions SCPI les plus recentes disponibles publiquement, toutes SCPI et societes de gestion confondues. Remonte jusqu'en avril 2026 si necessaire — bulletins trimestriels (BT Q1 2026), communiques de presse, articles de presse specialisee (Pierrepapier, France SCPI, SCPI-Online, L'AGEFI, La Tribune Immo). Cherche avec des requetes comme "acquisition SCPI 2026 site:pierrepapier.fr" ou "cession SCPI immeuble 2026". Presente au moins 2 operations reelles avec le meme format de fiche et indique la date reelle de l'operation ou de la publication. Ne laisse pas cette section vide.
+Si aucune operation n'est presente dans les sources du jour : RECHERCHE via web les acquisitions et cessions SCPI les plus recentes disponibles publiquement, toutes SCPI et societes de gestion confondues. Tu es libre d'utiliser les requetes et sources que tu juges pertinentes. Remonte jusqu'en avril 2026 si necessaire (BT Q1 2026, communiques de presse, presse specialisee). Presente au moins 2 operations reelles avec le meme format de fiche et indique la date reelle de l'operation ou de la publication. Ne laisse pas cette section vide.
 
 ### 💰 Collectes & prix de parts
 - Une ligne par SCPI/SGP concernee : capitalisation atteinte, collecte, revalorisation ou baisse de prix de part (ancien -> nouveau, %), suspension, dividende verse. Prefixe par "✅" pour un signal positif, "⚠️" pour un signal de vigilance. Mets le nom de la SCPI en **gras**. [n]
@@ -305,7 +305,7 @@ Si aucune operation n'est presente dans les sources du jour : RECHERCHE via web 
 Surveille explicitement les actualites des concurrents directs : Corum (Origin, XL, Eurion), Sofidy (Immorente, Efimmo), Wemo/Theoreim, Perial (PF Hospitalite, PF Grand Paris), Remake (Live), La Francaise (LF Opportunite Immo), Primonial REIM (Primopierre, Primovie), Euryale (Pierval Sante), Norma Capital (Vendome Regions), Paref (Interpierre), Atland Voisin (Epargne Fonciere).
 Pour chaque concurrent cite dans les sources ou identifie via recherche web :
 - **{Nom SGP} / {Nom SCPI}** : action recente (acquisition, collecte, revalorisation, lancement, communication, suspension...), avec chiffre si disponible, et date de l'annonce ou du document source. [n]
-Si les sources du jour ne mentionnent pas de concurrent : RECHERCHE activement via web chacun des concurrents listes ci-dessus. Remonte jusqu'en avril 2026 si necessaire — bulletins trimestriels Q1 2026, communiques de presse, pages SGP (corum.eu, sofidy.com, perial.com, remake-live.fr, euryale.fr, primonialreim.fr), articles de presse specialisee. Cherche par exemple "Corum Origin acquisition 2026", "Sofidy Immorente bulletin 2026", "Remake Live acquisition immeuble". Pour chaque concurrent trouve, indique la date du document ou de l'evenement. Remonte jusqu'en avril 2026 pour ne pas laisser cette section vide.
+Si les sources du jour ne mentionnent pas de concurrent : RECHERCHE activement via web les actualites recentes de chacun des concurrents listes ci-dessus. Tu es libre d'utiliser les requetes et sources que tu juges les plus efficaces. Remonte jusqu'en avril 2026 si necessaire (BT Q1 2026, communiques, presse specialisee). Pour chaque concurrent dont tu trouves une actualite reelle, indique la date du document ou de l'evenement. Ne laisse pas cette section vide.
 IMPORTANT : ne cite un concurrent QUE si tu as une source reelle verifiable. N'invente aucune actualite. Si apres recherche aucune information n'est trouvee pour un concurrent, ne le cite pas.
 
 ### ⚡ Nouveautes marche
@@ -325,26 +325,19 @@ def generate_llm_synthesis(news: list[dict[str, Any]], lookback_hours: int) -> s
     corpus = _build_synthesis_corpus(news, lookback_hours) if news else "(Aucun article RSS collecte aujourd'hui.)"
 
     search_instructions = """
-Avant de rediger, effectue les recherches web suivantes pour combler les sections vides.
-Utilise des requetes precises, remonte jusqu'en avril 2026 si necessaire.
+Avant de rediger, effectue des recherches web approfondies pour combler les sections vides.
+Tu es libre d'utiliser les requetes et sources que tu juges les plus pertinentes. Remonte jusqu'en avril 2026 si necessaire (bulletins trimestriels Q1 2026, communiques de presse, presse specialisee).
 
 RECHERCHES OBLIGATOIRES si les sources RSS ne mentionnent pas d'acquisition ou de cession :
-- "acquisition SCPI 2026 site:pierrepapier.fr"
-- "acquisition SCPI 2026 site:france-scpi.fr"
-- "cession SCPI 2026 site:agefi.fr OR site:latribune.fr"
-- "SCPI acquisition immeuble 2026"
-- "bulletin trimestriel SCPI acquisition 2026"
+Cherche les acquisitions et cessions SCPI les plus recentes, toutes societes de gestion confondues.
+Exemples de formulations utiles : "acquisition SCPI 2026", "cession SCPI immeuble 2026", "SCPI achete immeuble", "bulletin trimestriel SCPI Q1 2026".
+Adapte tes requetes pour trouver des operations reelles avec des faits chiffres (montant, type d'actif, ville, locataire, date).
 
 RECHERCHES OBLIGATOIRES pour la veille concurrentielle si les sources RSS sont vides :
-- "Corum Origin acquisition 2026" ou "Corum XL bulletin trimestriel 2026"
-- "Sofidy Immorente acquisition 2026"
-- "Remake Live acquisition 2026"
-- "Perial PF Hospitalite 2026"
-- "Primonial REIM Primopierre 2026"
-- "Euryale Pierval Sante 2026"
-- "Theoreim Wemo acquisition 2026"
+Cherche les dernieres actualites de chaque concurrent : Corum, Sofidy, Remake, Perial, Primonial REIM, Euryale, Theoreim/Wemo, Norma Capital, Paref, Atland Voisin, La Francaise REIM.
+Utilise les requetes que tu estimes les plus efficaces pour trouver leurs actualites recentes (acquisitions, collecte, prix de part, lancements, bulletins).
 
-Pour chaque recherche, lis les resultats et extrait les faits chiffres reels (montant, adresse, locataire, type d'actif, date). Ne presente QUE les resultats reels trouves.
+Pour chaque recherche, extrait uniquement les faits reels trouves avec leur date. Ne presente rien qui ne soit pas dans tes resultats de recherche.
 """
 
     return chat_completion(
