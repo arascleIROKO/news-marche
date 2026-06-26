@@ -34,9 +34,8 @@ from modules.news_scpi import (
     collect_scpi_news,
 )
 
-DAILY_MAX_ITEMS_PER_CATEGORY = 10
-WEEKDAY_LOOKBACK_HOURS = 24
-MONDAY_LOOKBACK_HOURS = 72
+DAILY_MAX_ITEMS_PER_CATEGORY = 15
+DAILY_LOOKBACK_HOURS = 720  # 30 jours
 MAX_ARTICLES_TO_FETCH = 20
 MAX_EXTRACT_CHARS = 5000
 
@@ -73,15 +72,13 @@ def log(message: str) -> None:
     print(message, file=sys.stderr)
 
 
-def daily_lookback_hours(now: datetime | None = None) -> int:
-    """72h le lundi pour couvrir le week-end, 24h les autres jours."""
-    now = now or datetime.now()
-    return MONDAY_LOOKBACK_HOURS if now.weekday() == 0 else WEEKDAY_LOOKBACK_HOURS
+def daily_lookback_hours() -> int:
+    return DAILY_LOOKBACK_HOURS
 
 
 def collect_scpi_daily_news() -> list[dict[str, Any]]:
     return collect_scpi_news(
-        lookback_hours=daily_lookback_hours(),
+        lookback_hours=DAILY_LOOKBACK_HOURS,
         max_items_per_category=DAILY_MAX_ITEMS_PER_CATEGORY,
     )
 
