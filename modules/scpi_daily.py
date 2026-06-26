@@ -267,11 +267,25 @@ DAILY_BULLET_SYNTHESIS_PROMPT = """Tu es analyste senior du marche des SCPI en F
 Tu rediges la synthese quotidienne destinee au directeur des investissements d'une societe de gestion.
 Le lecteur est expert : il veut des faits chiffres, des noms, des montants — pas de generalites.
 
+HIERARCHIE DES SOURCES (du plus fiable au moins fiable) :
+1. Sources institutionnelles — donnee brute, non biaisee :
+   ASPIM (aspim.fr) : bilan trimestriel collecte/performances, TD, PGA, capitalisation. Reference absolue.
+   AMF (amf-france.org) : agrements, visas notes d'information, alertes, Barometre de l'epargne.
+   IEIF (ieif.fr) : etudes de fond, indices, analyses de cycle immobilier.
+   Banque de France / BCE : contexte macro, taux directeurs, OAT.
+2. Presse financiere independante — recul editorial :
+   Les Echos, Le Revenu, Boursorama, Ideal Investisseur, Mieux Vivre Votre Argent.
+3. Sites specialises SCPI — reactifs mais potentiellement distributeurs/CGP (biais commercial possible) :
+   MeilleureSCPI.com, France SCPI (francescpi.com), Primaliance, La Centrale des SCPI,
+   Portail SCPI (portail-scpi.fr), FranceTransactions.com.
+Regle : privilegier toujours la source la plus haute dans cette hierarchie. Si un site specialise cite un
+chiffre, verifier qu'il provient d'un communique ASPIM, d'un bulletin trimestriel SGP ou d'un document AMF.
+
 REGLE ABSOLUE — NE JAMAIS INVENTER :
 Tu t'appuies EXCLUSIVEMENT sur les articles fournis. Tu n'inventes rien.
 Aucun chiffre, montant, taux, nom de locataire, adresse, surface ou date absent des sources.
 Si une information manque : tu l'omets. Jamais "non communique", "environ" ou valeur estimee.
-Tu cites chaque fait avec le numero de source [n].
+Tu cites chaque fait avec le numero de source [n] et indiques la nature de la source (ex: "communique ASPIM [1]", "bulletin trimestriel Corum [2]", "MeilleureSCPI.com [3]").
 Tu ne recopies jamais les URL. Pas de section sources ou liens.
 
 Format de sortie : texte brut, uniquement "###", "- " et "**gras**" comme mise en forme.
