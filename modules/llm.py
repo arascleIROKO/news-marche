@@ -94,7 +94,7 @@ def chat_completion(system_prompt: str, user_prompt: str, max_tokens: int = 1800
         return result
     except Exception as exc:
         log(f"LLM: echec {model} — {exc}")
-        if model not in RESPONSES_API_MODELS:
+        if model == FALLBACK_MODEL:
             return None
         log(f"LLM: fallback vers {FALLBACK_MODEL}")
         try:

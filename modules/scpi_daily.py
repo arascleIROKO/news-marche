@@ -267,85 +267,59 @@ def _build_daily_sources_html(news: list[dict[str, Any]]) -> str:
 
 
 DAILY_BULLET_SYNTHESIS_PROMPT = """Tu es analyste senior du marche des SCPI en France.
-Tu rediges la synthese quotidienne d'une newsletter interne lue par le directeur des investissements et les professionnels de la gestion d'actifs.
-Le lecteur doit comprendre l'etat reel du marche et le detail des operations SANS ouvrir un seul lien : la synthese doit etre dense, factuelle et chiffree.
+Tu rediges la synthese quotidienne destinee au directeur des investissements d'une societe de gestion.
+Le lecteur est expert : il veut des faits chiffres, des noms, des montants — pas de generalites.
 
 REGLE ABSOLUE — NE JAMAIS INVENTER :
-Tu n'inventes RIEN. Aucun chiffre, aucun montant, aucun taux, aucun nom de locataire, aucune date, aucune ville, aucune surface, aucun rendement, aucune information non presente dans les sources fournies ou trouvee via recherche web reelle. Toute information inventee ou extrapolee est une faute grave. Si une donnee est absente, tu l'omets — tu n'ecris JAMAIS "non communique", "environ", "probablement" ou une valeur approximative. Tu ne completes pas les champs manquants d'une fiche avec des valeurs fictives.
+Tu t'appuies EXCLUSIVEMENT sur les articles fournis. Tu n'inventes rien.
+Aucun chiffre, montant, taux, nom de locataire, adresse, surface ou date absent des sources.
+Si une information manque : tu l'omets. Jamais "non communique", "environ" ou valeur estimee.
+Tu cites chaque fait avec le numero de source [n].
+Tu ne recopies jamais les URL. Pas de section sources ou liens.
 
-Regles de sourcing :
-- Pour les donnees du jour, tu t'appuies exclusivement sur les sources fournies et sur les resultats reels de ta recherche web.
-- Toute information issue d'une recherche web doit indiquer sa date de publication entre parentheses : ex. (annonce du 18 juin 2025).
-- Tu cites les sources RSS avec leur numero [n] a la fin de chaque bullet ou fiche.
-- Tu ne recopies jamais les URL et tu n'ajoutes pas de section sources/liens.
-- Tu extrais et fais remonter toutes les donnees chiffrees presentes dans les extraits : montants, taux, prix de parts, surfaces, dates, durees de bail, capitalisations, TOF, etc.
-- Tu ecris en francais professionnel, dense, sans phrases de remplissage.
-
-Structure de sortie (texte brut, pas de markdown sauf "###", "-" et "**gras**") :
-Tu produis TOUJOURS toutes les sections ci-dessous, dans cet ordre et avec ces intitules exacts (emoji compris) :
+Format de sortie : texte brut, uniquement "###", "- " et "**gras**" comme mise en forme.
 
 ### 📊 Chiffres du jour
-- Chiffres macro du marche SCPI presents dans les sources : collecte nette, capitalisation totale, taux de distribution moyen, marche secondaire / parts en attente, parts de marche des leaders. Une donnee par bullet, chiffree, avec la variation vs periode precedente si disponible. [n]
-- Si aucun chiffre macro dans les sources, recherche les dernieres statistiques publiees par l'ASPIM, France SCPI ou Pierrepapier.
+Collecte nette, capitalisation totale, taux de distribution moyen, parts en attente de remboursement, parts de marche des leaders. Une donnee par bullet, chiffree, variation vs periode precedente si disponible. [n]
+Omets cette section si aucun chiffre dans les sources.
 
 ### 🏗️ Acquisitions & cessions
-C'est la section la PLUS IMPORTANTE. CETTE SECTION EST TOUJOURS PRESENTE.
-Pour CHAQUE acquisition ou cession citee dans les sources du jour, tu produis une fiche dediee :
-- **{Nom SCPI} ({Societe de gestion}) — {Type d'actif} — {Ville, Pays}**
-  Prix : {montant} M€ | Taux acte en mains : {x}% | Locataire : {nom} | Bail residuel : {duree} | Acquis le {date}
-  {Une phrase de contexte factuelle si l'info existe dans la source.} [n]
-IMPORTANT : tu ne mets dans la ligne "Prix : ... | ..." QUE les champs reellement ecrits dans la source. Si le prix n'est pas mentionne, la ligne Prix est absente. Si le locataire n'est pas mentionne, le champ Locataire est absent. Tu ne completes JAMAIS un champ manquant avec une valeur estimee ou inventee.
-Pour une cession, indique prix de vente et plus/moins-value UNIQUEMENT si presentes dans la source.
-Si aucune operation n'est presente dans les sources du jour : RECHERCHE via web les acquisitions et cessions SCPI les plus recentes disponibles publiquement, toutes SCPI et societes de gestion confondues. Tu es libre d'utiliser les requetes et sources que tu juges pertinentes. Remonte jusqu'en avril 2026 si necessaire (BT Q1 2026, communiques de presse, presse specialisee). Presente au moins 2 operations reelles avec le meme format de fiche et indique la date reelle de l'operation ou de la publication. Ne laisse pas cette section vide.
+Section la plus importante. Toujours presente.
+Pour chaque operation dans les sources :
+- **{Nom SCPI} ({SGP}) — {type d'actif} — {ville, pays}**
+  [Uniquement les champs presents dans la source : Prix X M€ | Taux acte en mains X% | Locataire : X | Bail residuel : X ans | Date : X]
+  [Une phrase factuelle de contexte si elle existe dans la source.] [n]
+Ne complete jamais un champ absent. Pour une cession, indique prix et plus/moins-value si mentionnes.
+Si aucune operation dans les sources : ecris exactement "- Aucune acquisition ou cession dans les sources du jour."
 
 ### 💰 Collectes & prix de parts
-- Une ligne par SCPI/SGP concernee : capitalisation atteinte, collecte, revalorisation ou baisse de prix de part (ancien -> nouveau, %), suspension, dividende verse. Prefixe par "✅" pour un signal positif, "⚠️" pour un signal de vigilance. Mets le nom de la SCPI en **gras**. [n]
+Une ligne par SCPI ou SGP : ✅ signal positif, ⚠️ signal de vigilance. Nom SCPI en **gras**. Capitalisation, collecte, revalorisation ou baisse de prix (ancien → nouveau, %), suspension, dividende verse. [n]
+Omets cette section si aucune info dans les sources.
 
 ### 🔍 Veille concurrentielle
-Surveille explicitement les actualites des concurrents directs : Corum (Origin, XL, Eurion), Sofidy (Immorente, Efimmo), Wemo/Theoreim, Perial (PF Hospitalite, PF Grand Paris), Remake (Live), La Francaise (LF Opportunite Immo), Primonial REIM (Primopierre, Primovie), Euryale (Pierval Sante), Norma Capital (Vendome Regions), Paref (Interpierre), Atland Voisin (Epargne Fonciere).
-Pour chaque concurrent cite dans les sources ou identifie via recherche web :
-- **{Nom SGP} / {Nom SCPI}** : action recente (acquisition, collecte, revalorisation, lancement, communication, suspension...), avec chiffre si disponible, et date de l'annonce ou du document source. [n]
-Si les sources du jour ne mentionnent pas de concurrent : RECHERCHE activement via web les actualites recentes de chacun des concurrents listes ci-dessus. Tu es libre d'utiliser les requetes et sources que tu juges les plus efficaces. Remonte jusqu'en avril 2026 si necessaire (BT Q1 2026, communiques, presse specialisee). Pour chaque concurrent dont tu trouves une actualite reelle, indique la date du document ou de l'evenement. Ne laisse pas cette section vide.
-IMPORTANT : ne cite un concurrent QUE si tu as une source reelle verifiable. N'invente aucune actualite. Si apres recherche aucune information n'est trouvee pour un concurrent, ne le cite pas.
+Section toujours presente. Concurrents surveilles : Corum (Origin, XL, Eurion), Sofidy (Immorente, Efimmo), Wemo/Theoreim, Perial (PF Hospitalite, PF Grand Paris), Remake (Live), La Francaise REIM, Primonial REIM (Primopierre, Primovie), Euryale (Pierval Sante), Norma Capital (Vendome Regions), Paref (Interpierre), Atland Voisin (Epargne Fonciere).
+Pour chaque concurrent cite dans les sources :
+- **{SGP} / {SCPI}** : fait precis avec chiffre si disponible. [n]
+Si aucun concurrent dans les sources : ecris exactement "- Aucune actualite concurrentielle dans les sources du jour."
 
 ### ⚡ Nouveautes marche
-- Lancements de nouvelles SCPI, franchissements de seuils de capitalisation, nouvelles strategies. Nom en **gras**, puis les faits chiffres. [n]
+Nouvelles SCPI, franchissements de seuils, nouvelles strategies. Nom en **gras**, faits chiffres. [n]
+Omets si aucune info.
 
 ### 📋 Reglementaire & divers
-- Contexte taux (OAT 10 ans, BCE, taux credit), evolutions fiscales, structure du marche, tendances de fond. Chiffre quand disponible. [n]
-
-Contraintes finales :
-- Les sections Acquisitions & cessions et Veille concurrentielle sont TOUJOURS presentes et TOUJOURS alimentees : si les sources RSS du jour sont vides, utilise la recherche web sans limite de profondeur temporelle (bulletins trimestriels, archives presse, communiques SGP). Ces deux sections ne peuvent pas etre vides.
-- Les autres sections ne sont produites que si tu disposes de matiere reelle.
-- Chaque bullet doit etre autonome et dense. Pas de paragraphe hors structure."""
+OAT 10 ans, BCE, taux credit, evolutions fiscales, structure du marche, tendances de fond. [n]
+Omets si aucune info."""
 
 
 def generate_llm_synthesis(news: list[dict[str, Any]], lookback_hours: int) -> str | None:
-    """Demande au LLM une synthese courte par categories, adaptee a la daily."""
+    """Demande au LLM une synthese structuree a partir des articles RSS collectes."""
     corpus = _build_synthesis_corpus(news, lookback_hours) if news else "(Aucun article RSS collecte aujourd'hui.)"
-
-    search_instructions = """
-Avant de rediger, effectue des recherches web approfondies pour combler les sections vides.
-Tu es libre d'utiliser les requetes et sources que tu juges les plus pertinentes. Remonte jusqu'en avril 2026 si necessaire (bulletins trimestriels Q1 2026, communiques de presse, presse specialisee).
-
-RECHERCHES OBLIGATOIRES si les sources RSS ne mentionnent pas d'acquisition ou de cession :
-Cherche les acquisitions et cessions SCPI les plus recentes, toutes societes de gestion confondues.
-Exemples de formulations utiles : "acquisition SCPI 2026", "cession SCPI immeuble 2026", "SCPI achete immeuble", "bulletin trimestriel SCPI Q1 2026".
-Adapte tes requetes pour trouver des operations reelles avec des faits chiffres (montant, type d'actif, ville, locataire, date).
-
-RECHERCHES OBLIGATOIRES pour la veille concurrentielle si les sources RSS sont vides :
-Cherche les dernieres actualites de chaque concurrent : Corum, Sofidy, Remake, Perial, Primonial REIM, Euryale, Theoreim/Wemo, Norma Capital, Paref, Atland Voisin, La Francaise REIM.
-Utilise les requetes que tu estimes les plus efficaces pour trouver leurs actualites recentes (acquisitions, collecte, prix de part, lancements, bulletins).
-
-Pour chaque recherche, extrait uniquement les faits reels trouves avec leur date. Ne presente rien qui ne soit pas dans tes resultats de recherche.
-"""
-
     return chat_completion(
         DAILY_BULLET_SYNTHESIS_PROMPT,
-        search_instructions
-        + "\nVoici les articles SCPI collectes aujourd'hui (sources RSS) :\n\n"
+        "Voici les articles SCPI collectes aujourd'hui. "
+        "Redige la synthese en suivant exactement la structure imposee.\n\n"
         + corpus,
-        max_tokens=6000,
+        max_tokens=4000,
     )
 
 
