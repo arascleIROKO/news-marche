@@ -15,12 +15,8 @@ def test_daily_email_offline_contains_sections():
     assert "Sources du jour" in html
 
 
-def test_daily_lookback_covers_weekend():
-    monday = datetime(2026, 6, 8)
-    tuesday = datetime(2026, 6, 9)
-
-    assert daily_lookback_hours(monday) == 72
-    assert daily_lookback_hours(tuesday) == 24
+def test_daily_lookback_is_30_days():
+    assert daily_lookback_hours() == 720
 
 
 def test_daily_html_groups_news_as_category_bullets_and_sources():
