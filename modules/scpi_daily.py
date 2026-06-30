@@ -469,15 +469,17 @@ def _fallback_category_bullets(news: list[dict[str, Any]], lookback_hours: int) 
     """
 
 
-def generate_scpi_daily_html(news: list[dict[str, Any]] | None = None) -> str:
+def generate_scpi_daily_html(news: list[dict[str, Any]] | None = None, use_llm: bool | None = None) -> str:
     lookback = daily_lookback_hours()
     live_collection = news is None
     if live_collection:
         news = collect_scpi_daily_news()
         news = enrich_news_with_extracts(news)
+    if use_llm is None:
+        use_llm = live_collection
 
     date_fr = datetime.now().strftime("%d/%m/%Y")
-    llm_synthesis = generate_llm_synthesis(news, lookback) if live_collection else None
+    llm_synthesis = generate_llm_synthesis(news, lookback) if use_llm else None
     synthesis_section = (
         _daily_bullet_text_to_html(llm_synthesis)
         if llm_synthesis
@@ -515,5 +517,4 @@ def generate_scpi_daily_html(news: list[dict[str, Any]] | None = None) -> str:
         </tr>
     </table>
     """
-
 

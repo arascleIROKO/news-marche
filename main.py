@@ -20,6 +20,8 @@ from modules.marches_financiers import collect_financial_markets_data, generate_
 from modules.synthese_macro import generate_macro_synthesis_html
 from modules.weekly_scpi import collect_weekly_scpi_news, generate_weekly_scpi_html
 
+NEWSLETTER_TYPE = "weekly_markets_scpi"
+
 
 def load_local_env(path: Path = Path(".env")) -> None:
     """Charge un .env simple sans dependency obligatoire."""
@@ -111,12 +113,12 @@ def main() -> int:
         args.output.write_text(final_html, encoding="utf-8")
 
     if args.dry_run:
-        payload = build_payload(subject, final_html, warnings)
+        payload = build_payload(subject, final_html, warnings, newsletter_type=NEWSLETTER_TYPE)
         print(f"DRY_RUN status={payload['status']} warnings={len(warnings)}")
         return 0
 
     try:
-        result = send_to_make_webhook(subject, final_html, warnings)
+        result = send_to_make_webhook(subject, final_html, warnings, newsletter_type=NEWSLETTER_TYPE)
     except WebhookConfigurationError as exc:
         print(f"Configuration incomplete: {exc}", file=sys.stderr)
         print("Relancez avec --dry-run pour tester sans webhook.", file=sys.stderr)
@@ -128,4 +130,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

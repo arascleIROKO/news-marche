@@ -10,12 +10,17 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from main import load_local_env, safe_section
+from main import load_local_env, safe_section, safe_section_data
 from modules.email_builder import generate_scpi_daily_email_html
 from modules.make_webhook import WebhookConfigurationError, build_payload, send_to_make_webhook
-from modules.scpi_daily import generate_scpi_daily_html
+from modules.scpi_daily import collect_scpi_daily_news, enrich_news_with_extracts, generate_scpi_daily_html
 
 WEBHOOK_ENV = "MAKE_WEBHOOK_URL_SCPI_DAILY"
+NEWSLETTER_TYPE = "daily_scpi"
+NO_DAILY_NEWS_ERROR = (
+    "Aucune source SCPI n'a ete collectee pour le Daily SCPI. "
+    "Envoi Make annule pour eviter une newsletter vide."
+)
 
 
 def build_subject() -> str:
@@ -38,7 +43,23 @@ def main() -> int:
     if args.offline:
         html_scpi = generate_scpi_daily_html([])
     else:
-        html_scpi = safe_section("Synthèse quotidienne du marché SCPI", generate_scpi_daily_html, warnings)
+        news = safe_section_data("actualites SCPI quotidiennes", collect_scpi_daily_news, warnings)
+        if not news:
+            print(f"[ERROR] {NO_DAILY_NEWS_ERROR}", file=sys.stderr)
+            return 3
+
+        try:
+            news = enrich_news_with_extracts(news)
+        except Exception as exc:
+            msg = f"enrichissement articles SCPI quotidiens: {exc}"
+            warnings.append(msg)
+            print(f"[WARN] {msg}", file=sys.stderr)
+
+        html_scpi = safe_section(
+            "Synthese quotidienne du marche SCPI",
+            lambda: generate_scpi_daily_html(news, use_llm=True),
+            warnings,
+        )
 
     if warnings:
         for w in warnings:
@@ -52,12 +73,19 @@ def main() -> int:
         print(f"HTML ecrit dans {args.output} ({len(final_html)} car.)")
 
     if args.dry_run or args.offline:
-        payload = build_payload(subject, final_html, warnings)
+        payload = build_payload(subject, final_html, warnings, newsletter_type=NEWSLETTER_TYPE)
         print(f"DRY_RUN status={payload['status']} warnings={len(warnings)}")
         return 0
 
     try:
-        result = send_to_make_webhook(subject, final_html, warnings, url_env=WEBHOOK_ENV)
+        result = send_to_make_webhook(
+            subject,
+            final_html,
+            warnings,
+            url_env=WEBHOOK_ENV,
+            newsletter_type=NEWSLETTER_TYPE,
+            fallback_to_default=False,
+        )
     except WebhookConfigurationError as exc:
         print(f"Configuration incomplete: {exc}", file=sys.stderr)
         print("Relancez avec --dry-run pour tester sans webhook.", file=sys.stderr)

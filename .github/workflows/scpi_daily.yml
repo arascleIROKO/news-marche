@@ -9,7 +9,6 @@ jobs:
   send-daily-scpi:
     runs-on: ubuntu-latest
     env:
-      MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
       MAKE_WEBHOOK_URL_SCPI_DAILY: ${{ secrets.MAKE_WEBHOOK_URL_SCPI_DAILY }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       PYTHONPATH: ${{ github.workspace }}
@@ -28,12 +27,7 @@ jobs:
       - name: Validate secrets
         shell: bash
         run: |
-          if [ -z "$MAKE_WEBHOOK_URL_SCPI_DAILY" ] && [ -z "$MAKE_WEBHOOK_URL" ]; then
-            echo "MAKE_WEBHOOK_URL_SCPI_DAILY et MAKE_WEBHOOK_URL sont absents"; exit 2
-          fi
-          if [ -z "$MAKE_WEBHOOK_URL_SCPI_DAILY" ]; then
-            echo "::warning::MAKE_WEBHOOK_URL_SCPI_DAILY absent, fallback sur MAKE_WEBHOOK_URL"
-          fi
+          test -n "$MAKE_WEBHOOK_URL_SCPI_DAILY" || { echo "MAKE_WEBHOOK_URL_SCPI_DAILY is missing"; exit 2; }
           test -n "$OPENAI_API_KEY" || { echo "OPENAI_API_KEY is missing"; exit 2; }
 
       - name: Run tests

@@ -37,6 +37,24 @@ def test_daily_html_groups_news_as_category_bullets_and_sources():
     assert "Sources du jour" in html
 
 
+def test_daily_html_can_force_llm_with_precollected_news(monkeypatch):
+    news = [
+        {
+            "title": "Iroko Zen annonce une acquisition logistique",
+            "link": "https://example.com/iroko",
+            "source": "Exemple Media",
+            "published_at": datetime.now(timezone.utc),
+            "category_key": "acquisitions_cessions",
+            "category_label": "Acquisitions & cessions immobilieres",
+        }
+    ]
+    monkeypatch.setattr("modules.scpi_daily.generate_llm_synthesis", lambda _news, _lookback: "### Lecture du jour\nSignal LLM")
+
+    html = generate_scpi_daily_html(news, use_llm=True)
+
+    assert "Signal LLM" in html
+
+
 def test_main_scpi_daily_offline_dry_run(monkeypatch):
     output = Path("daily_scpi_preview_test.html")
     if output.exists():
@@ -52,3 +70,10 @@ def test_main_scpi_daily_offline_dry_run(monkeypatch):
     finally:
         if output.exists():
             output.unlink()
+
+
+def test_main_scpi_daily_aborts_when_live_collection_is_empty(monkeypatch):
+    monkeypatch.setattr("sys.argv", ["main_scpi_daily.py"])
+    monkeypatch.setattr("main_scpi_daily.collect_scpi_daily_news", lambda: [])
+
+    assert main() == 3

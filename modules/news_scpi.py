@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from html import escape
+import sys
 from typing import Any
 from urllib.parse import quote_plus
 from xml.etree import ElementTree
@@ -169,7 +170,8 @@ def collect_scpi_news(
             )
             response.raise_for_status()
             root = ElementTree.fromstring(response.content)
-        except Exception:
+        except Exception as exc:
+            print(f"[WARN] Collecte Google News SCPI impossible ({category['key']}): {exc}", file=sys.stderr)
             continue
 
         category_items = []

@@ -1,10 +1,13 @@
-﻿from modules.email_builder import generate_final_email_html
-from modules.make_webhook import build_payload
+from pathlib import Path
+
+import pytest
+
+from main import main
+from modules.email_builder import generate_final_email_html
+from modules.make_webhook import WebhookConfigurationError, build_payload, send_to_make_webhook
 from modules.marche_taux import generate_taux_html
 from modules.marches_financiers import generate_financial_markets_html
 from modules.weekly_scpi import generate_weekly_scpi_html
-from main import main
-from pathlib import Path
 
 
 def test_final_email_contains_three_sections():
@@ -28,6 +31,19 @@ def test_payload_status_warning_when_warnings_present():
     assert payload["warnings"] == ["section indisponible"]
 
 
+def test_send_webhook_can_require_specific_url_env(monkeypatch):
+    monkeypatch.delenv("MAKE_WEBHOOK_URL_SCPI_DAILY", raising=False)
+    monkeypatch.setenv("MAKE_WEBHOOK_URL", "https://example.com/generic")
+
+    with pytest.raises(WebhookConfigurationError):
+        send_to_make_webhook(
+            "Sujet",
+            "<html></html>",
+            url_env="MAKE_WEBHOOK_URL_SCPI_DAILY",
+            fallback_to_default=False,
+        )
+
+
 def test_main_offline_dry_run(monkeypatch):
     output = Path("email_preview_test.html")
     if output.exists():
@@ -41,4 +57,3 @@ def test_main_offline_dry_run(monkeypatch):
     finally:
         if output.exists():
             output.unlink()
-
