@@ -73,20 +73,26 @@ CONFIG = [
         "label": "OAT 10 ANS (FR)",
         "type": "bourso",
         "url": "https://www.boursorama.com/bourse/taux/cours/historique/2xFRABM10A",
+        # Taux souverain francais 10 ans (critere de convergence) publie par la BCE :
+        # sert d'historique 12 mois pour la courbe, la valeur du jour venant de Boursorama.
+        "ecb_dataflow": "IRS",
+        "ecb_key": "M.FR.L.L40.CI.0000.EUR.N.Z",
     },
     {
         "key": "EURIBOR_3M",
         "label": "Euribor 3M",
         "type": "bourso",
         "url": "https://www.boursorama.com/bourse/taux/cours/historique/2xERB3MOIS",
-        "ecb_series": "EURIBOR3MD_",
+        "ecb_dataflow": "FM",
+        "ecb_key": "M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA",
     },
     {
         "key": "EURIBOR_6M",
         "label": "Euribor 6M",
         "type": "bourso",
         "url": "https://www.boursorama.com/bourse/taux/cours/historique/2xERB6MOIS",
-        "ecb_series": "EURIBOR6MD_",
+        "ecb_dataflow": "FM",
+        "ecb_key": "M.U2.EUR.RT.MM.EURIBOR6MD_.HSTA",
     },
     {
         "key": "EURIBOR_12M",
@@ -180,15 +186,20 @@ def fetch_yahoo_data(ticker: str, period: str = "1y") -> tuple[float | None, pd.
         return None, None
 
 
-ECB_API_URL = "https://data-api.ecb.europa.eu/service/data/FM/M.U2.EUR.RT.MM.{series}.HSTA"
+ECB_API_URL = "https://data-api.ecb.europa.eu/service/data/{dataflow}/{series_key}"
 
 
-def fetch_ecb_euribor_history(series_code: str, months: int = 13) -> pd.Series | None:
-    """Recupere l'historique mensuel d'un taux Euribor via l'API publique de la BCE."""
+def fetch_ecb_history(dataflow: str, series_key: str, months: int = 13) -> pd.Series | None:
+    """Recupere l'historique mensuel d'une serie du portail de donnees BCE.
+
+    `dataflow` est le code du jeu de donnees (ex. `FM` pour les Euribor, `IRS`
+    pour les taux souverains long terme) et `series_key` la cle complete de la
+    serie. Retourne None si la serie est indisponible ou illisible.
+    """
     try:
         start_period = (datetime.now() - pd.DateOffset(months=months)).strftime("%Y-%m")
         response = requests.get(
-            ECB_API_URL.format(series=series_code),
+            ECB_API_URL.format(dataflow=dataflow, series_key=series_key),
             params={"format": "csvdata", "startPeriod": start_period},
             headers=HEADERS,
             timeout=30,
@@ -201,7 +212,7 @@ def fetch_ecb_euribor_history(series_code: str, months: int = 13) -> pd.Series |
         series = pd.Series(frame["OBS_VALUE"].astype(float).values, index=dates).sort_index()
         return series
     except Exception as exc:
-        log(f"Erreur API BCE {series_code}: {exc}")
+        log(f"Erreur API BCE {dataflow}/{series_key}: {exc}")
         return None
 
 
@@ -312,7 +323,8 @@ def collect_market_rates_data() -> list[dict[str, Any]]:
     Les valeurs scrapees sont persistees dans `memoire_taux.json` pour reconstituer
     un historique ; en cas d'echec de scraping, la derniere valeur memorisee est
     reutilisee. Un `taux_snapshot.json` optionnel permet de forcer valeur et
-    variation manuellement. Les series Euribor sont enrichies via l'API BCE.
+    variation manuellement. Les series Euribor et l'OAT 10 ans sont enrichies
+    d'un historique 12 mois via l'API BCE pour alimenter les courbes.
     """
     db = load_db()
     snapshot = load_snapshot()
@@ -343,8 +355,8 @@ def collect_market_rates_data() -> list[dict[str, Any]]:
             log(f"Indicateur ignore : {label}")
             continue
 
-        if item.get("ecb_series"):
-            chart_history = fetch_ecb_euribor_history(item["ecb_series"])
+        if item.get("ecb_dataflow") and item.get("ecb_key"):
+            chart_history = fetch_ecb_history(item["ecb_dataflow"], item["ecb_key"])
             if chart_history is not None:
                 chart_history = pd.concat(
                     [chart_history, pd.Series([float(current_value)], index=[datetime.now()])]
