@@ -7,6 +7,31 @@ Ce projet genere deux newsletters HTML :
 
 Chaque script collecte les donnees, assemble le HTML, puis envoie le payload a son webhook Make dedie. Make envoie ensuite l'email via Gmail.
 
+## Architecture
+
+Les deux newsletters partagent le meme flux :
+
+```text
+Cron GitHub Actions
+  -> main.py / main_scpi_daily.py   (point d'entree, gestion des erreurs par section)
+    -> modules de collecte           (Yahoo Finance, scraping taux, API BCE, Google News RSS)
+    -> modules de generation HTML    (blocs en tableaux imbriques, compatibles Outlook)
+      -> modules/llm.py              (synthese editoriale OpenAI, repli deterministe si indisponible)
+    -> modules/email_builder.py      (gabarit final : en-tete Iroko + wrapper MSO)
+    -> modules/make_webhook.py       (payload JSON -> webhook Make -> Gmail)
+```
+
+Principes structurants :
+
+- **Tolerance aux pannes** : chaque section est generee via `safe_section`, une section
+  en echec ajoute un warning au payload sans casser l'email complet.
+- **LLM optionnel** : sans `OPENAI_API_KEY` (ou en cas d'erreur), `modules/llm.py`
+  retourne `None` et chaque module bascule sur un rendu deterministe.
+- **Rendu 100 % tableaux** : tout le HTML repose sur des `<table>` a styles inline
+  pour un rendu fiable sur Gmail comme sur Outlook desktop (moteur Word).
+- **Aucune invention de donnees** : les prompts LLM imposent de s'appuyer uniquement
+  sur les sources collectees et de citer chaque fait.
+
 ## Installation locale
 
 ```bash
@@ -88,19 +113,21 @@ Le Daily SCPI annule l'envoi si aucune source SCPI n'est collectee, afin d'evite
 ## Structure
 
 ```text
-main.py                  # newsletter complete (marches / taux / SCPI)
-main_scpi_daily.py       # newsletter quotidienne Daily SCPI
+main.py                  # point d'entree newsletter complete (marches / taux / SCPI hebdo)
+main_scpi_daily.py       # point d'entree newsletter quotidienne Daily SCPI
 modules/
-  email_builder.py
-  marche_taux.py
-  marches_financiers.py
-  make_webhook.py
-  news_scpi.py
-  scpi_daily.py
-  synthese_macro.py
-  weekly_scpi.py
-templates/
-  email_template.html
-.github/workflows/report.yml      # cron newsletter complete
+  email_builder.py       # gabarits email (wrappers Gmail/Outlook, en-tete Iroko, helpers HTML)
+  llm.py                 # client OpenAI partage (Chat Completions + Responses, repli auto)
+  make_webhook.py        # construction du payload et envoi vers le webhook Make
+  marche_taux.py         # bloc "Marche des taux" (scraping, API BCE, graphiques)
+  marches_financiers.py  # bloc "Marches financiers" (indices via Yahoo Finance)
+  news_scpi.py           # collecte SCPI via Google News + helpers de rendu partages
+  scpi_daily.py          # bloc Daily SCPI (enrichissement articles + synthese LLM)
+  synthese_macro.py      # synthese macro hebdomadaire redigee par LLM
+  weekly_scpi.py         # bloc "Synthese hebdomadaire SCPI" redige par LLM
+tests/
+  test_email_generation.py  # newsletter hebdomadaire (offline + payload)
+  test_scpi_daily.py        # Daily SCPI (offline, LLM force, abandon si vide)
+.github/workflows/report.yml      # cron newsletter complete (lundi 06:00 UTC)
 .github/workflows/scpi_daily.yml  # cron Daily SCPI (05:30 UTC, lun-ven)
 ```

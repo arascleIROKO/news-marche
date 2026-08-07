@@ -34,7 +34,6 @@ DB_FILE = Path(os.getenv("TAUX_DB_FILE", ROOT_DIR / "memoire_taux.json"))
 SNAPSHOT_FILE = Path(os.getenv("TAUX_SNAPSHOT_FILE", ROOT_DIR / "taux_snapshot.json"))
 
 AURA_COLOR = "#071429"
-ACCENT_COLOR = "#00C982"
 
 HEADERS = {
     "User-Agent": (
@@ -122,6 +121,10 @@ def clean_float(text: str | None) -> float | None:
 
 
 def scrape_website(url: str, parser_type: str) -> float | None:
+    """Extrait un taux depuis une page web selon le type de parseur (`bourso` ou `global_rates`).
+
+    Retourne None (et journalise) en cas d'echec reseau ou d'absence de valeur exploitable.
+    """
     try:
         response = requests.get(url, headers=HEADERS, timeout=20)
         response.raise_for_status()
@@ -250,6 +253,7 @@ def update_db_get_series(db: dict[str, Any], key: str, value: float | None, date
 
 
 def calculate_weekly_variation(history: pd.Series | None, current_value: float) -> float:
+    """Ecart entre la valeur courante et le point d'historique le plus proche d'il y a 7 jours (0.0 si historique insuffisant)."""
     if history is None or len(history) < 2:
         return 0.0
     try:
@@ -265,6 +269,10 @@ def has_chartable_history(series: pd.Series | None, min_points: int = 20) -> boo
 
 
 def make_chart_base64(series: pd.Series | None, title: str = "", min_points: int = 20) -> str:
+    """Rend un sparkline PNG (encode base64) de la serie, ou une chaine vide si l'historique est trop court.
+
+    La couleur de la courbe est verte si la serie progresse sur la periode, rouge sinon.
+    """
     if not has_chartable_history(series, min_points):
         return ""
 
@@ -299,6 +307,13 @@ def make_chart_base64(series: pd.Series | None, title: str = "", min_points: int
 
 
 def collect_market_rates_data() -> list[dict[str, Any]]:
+    """Collecte tous les indicateurs de `CONFIG` (taux, devises, indices) et retourne leur niveau + variation 7j.
+
+    Les valeurs scrapees sont persistees dans `memoire_taux.json` pour reconstituer
+    un historique ; en cas d'echec de scraping, la derniere valeur memorisee est
+    reutilisee. Un `taux_snapshot.json` optionnel permet de forcer valeur et
+    variation manuellement. Les series Euribor sont enrichies via l'API BCE.
+    """
     db = load_db()
     snapshot = load_snapshot()
     today = datetime.now().strftime("%Y-%m-%d")

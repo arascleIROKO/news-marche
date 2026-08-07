@@ -43,6 +43,7 @@ Format de sortie :
 
 
 def collect_weekly_scpi_news() -> list[dict[str, Any]]:
+    """Collecte les actualites SCPI sur 168h et resout l'URL editeur des 30 premiers articles."""
     news = collect_scpi_news(
         lookback_hours=WEEKLY_LOOKBACK_HOURS,
         max_items_per_category=WEEKLY_MAX_ITEMS_PER_CATEGORY,
@@ -75,6 +76,7 @@ def _build_corpus(news: list[dict[str, Any]]) -> str:
 
 
 def generate_weekly_scpi_synthesis(news: list[dict[str, Any]]) -> str | None:
+    """Demande au LLM la synthese editoriale hebdomadaire ; retourne None si aucune actualite (repli gere par l'appelant)."""
     if not news:
         return None
     return chat_completion(
@@ -138,6 +140,7 @@ def _fallback_synthesis(news: list[dict[str, Any]]) -> str:
 
 
 def generate_weekly_scpi_html(news: list[dict[str, Any]] | None = None) -> str:
+    """Genere le bloc HTML "Synthese hebdomadaire SCPI" : synthese LLM (ou repli), liste d'articles et watchlist par rubrique."""
     if news is None:
         news = collect_weekly_scpi_news()
 

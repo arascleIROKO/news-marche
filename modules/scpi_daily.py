@@ -47,27 +47,6 @@ HEADERS = {
     )
 }
 
-SGP_WATCHLIST = (
-    "Iroko",
-    "Corum",
-    "Primonial",
-    "Perial",
-    "Remake",
-    "Euryale",
-    "Aestiam",
-    "La Française",
-    "Paref",
-    "Sofidy",
-    "Norma Capital",
-    "Alderan",
-    "Atland Voisin",
-    "Arkéa REIM",
-    "Advenis",
-    "Sogenial",
-    "Epargne Pierre",
-    "Sofidynamic",
-)
-
 def log(message: str) -> None:
     print(message, file=sys.stderr)
 
@@ -470,6 +449,13 @@ def _fallback_category_bullets(news: list[dict[str, Any]], lookback_hours: int) 
 
 
 def generate_scpi_daily_html(news: list[dict[str, Any]] | None = None, use_llm: bool | None = None) -> str:
+    """Genere le corps HTML de la Daily SCPI : synthese editoriale + liste des sources du jour.
+
+    - `news=None` declenche une collecte + enrichissement en direct ;
+    - `use_llm` force ou desactive la synthese LLM (par defaut : active uniquement
+      en collecte live). En l'absence de synthese LLM, un repli deterministe
+      groupe les articles par rubrique.
+    """
     lookback = daily_lookback_hours()
     live_collection = news is None
     if live_collection:

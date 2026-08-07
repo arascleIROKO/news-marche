@@ -13,7 +13,6 @@ from modules.email_builder import FONT, highlight_box
 
 
 AURA_COLOR = "#071429"
-ACCENT_COLOR = "#00C982"
 
 MARKET_CONFIG = [
     {"label": "CAC 40", "ticker": "^FCHI"},
@@ -27,6 +26,11 @@ MARKET_CONFIG = [
 
 
 def collect_financial_markets_data() -> list[dict[str, Any]]:
+    """Recupere niveaux et variations (seance + semaine) des indices de `MARKET_CONFIG` via Yahoo Finance.
+
+    Retourne une liste vide si `yfinance` est absent ou si aucune donnee n'est
+    disponible ; chaque ticker en echec est simplement ignore.
+    """
     try:
         import yfinance as yf
     except ImportError:
@@ -83,6 +87,7 @@ def _format_pct(value: float) -> str:
 
 
 def generate_market_commentary(data: list[dict[str, Any]]) -> str:
+    """Redige une lecture de marche deterministe (sans LLM) a partir des indices actions, du VIX, du Brent et de l'EUR/USD."""
     equity_labels = {"CAC 40", "Euro Stoxx 50", "S&P 500", "Nasdaq Composite"}
     equities = [item for item in data if item["label"] in equity_labels]
     if not equities:
@@ -133,6 +138,11 @@ def generate_market_commentary(data: list[dict[str, Any]]) -> str:
 
 
 def generate_financial_markets_html(data: list[dict[str, Any]] | None = None) -> str:
+    """Genere le bloc HTML "Synthese des marches financiers".
+
+    Si `data` vaut None, les donnees sont collectees avant generation. Retourne
+    un bloc "donnees indisponibles" si aucune donnee n'est disponible.
+    """
     if data is None:
         data = collect_financial_markets_data()
 

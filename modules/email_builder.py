@@ -227,6 +227,7 @@ def _wrap_daily_email(title: str, kicker: str, headline: str, subtitle: str, bod
 
 
 def generate_scpi_daily_email_html(html_scpi_daily: str, warnings: list[str] | None = None) -> str:
+    """Enveloppe le corps de la Daily SCPI dans le gabarit email complet (en-tete Iroko + wrapper Outlook)."""
     warning_section = build_warning_section(warnings or [])
     return _wrap_daily_email(
         title="Daily SCPI",
@@ -244,6 +245,7 @@ def generate_final_email_html(
     warnings: list[str] | None = None,
     html_macro: str = "",
 ) -> str:
+    """Assemble la newsletter hebdomadaire complete (macro + marches + taux + SCPI) dans le gabarit email."""
     warning_section = build_warning_section(warnings or [])
     body_parts = [part for part in [warning_section, html_macro, html_marches, html_taux, html_scpi] if part]
     body = spacer().join(body_parts)

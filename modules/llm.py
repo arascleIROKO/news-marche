@@ -1,7 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
-"""Appel OpenAI partage par les syntheses redigees (daily SCPI, macro hebdo)."""
+"""Client OpenAI partage par toutes les syntheses redigees (daily SCPI, macro hebdo, SCPI hebdo).
+
+Deux API OpenAI sont supportees de facon transparente pour l'appelant :
+
+- **Chat Completions** (`/v1/chat/completions`) pour les modeles standards ;
+- **Responses** (`/v1/responses`) pour les modeles `*-search-preview`, qui
+  disposent de la recherche web integree (outil `web_search_preview`).
+
+Le modele est choisi via la variable d'environnement `OPENAI_MODEL`
+(defaut : `DEFAULT_MODEL`). En cas d'echec, un repli automatique tente
+`FALLBACK_MODEL`. `chat_completion()` retourne toujours `None` plutot que de
+lever une exception : chaque appelant possede son propre rendu de repli
+deterministe, de sorte qu'une panne LLM ne casse jamais la newsletter.
+"""
 
 from __future__ import annotations
 
