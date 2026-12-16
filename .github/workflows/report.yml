@@ -1,13 +1,51 @@
 name: Email Marches Taux SCPI
 
+# GitHub lance les crons avec plusieurs heures de retard. On programme donc un reveil par heure :
+# le premier qui arrive entre 03:00 et 12:00 (Paris) le lundi attend 07:57, puis envoie.
+# Un marqueur en cache garantit un seul envoi par jour.
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 6 * * 1"
+    - cron: "17 * * * 0,1"
+
+permissions:
+  contents: read
 
 jobs:
-  send-report:
+  creneau:
     runs-on: ubuntu-latest
+    outputs:
+      envoyer: ${{ github.event_name == 'workflow_dispatch' || (steps.heure.outputs.ok == 'true' && steps.marqueur.outputs.cache-hit != 'true') }}
+      cle: ${{ steps.heure.outputs.cle }}
+    steps:
+      - name: Check Paris time
+        id: heure
+        env:
+          TZ: Europe/Paris
+        run: |
+          jour=$(date +%u); hm=$((10#$(date +%H%M)))
+          echo "cle=hebdo-$(date +%F)" >> "$GITHUB_OUTPUT"
+          if [ "$jour" -le 1 ] && [ "$hm" -ge 300 ] && [ "$hm" -lt 1200 ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check if already sent today
+        id: marqueur
+        uses: actions/cache/restore@v4
+        with:
+          path: .envoi
+          key: ${{ steps.heure.outputs.cle }}
+          lookup-only: true
+
+  send-report:
+    needs: creneau
+    if: needs.creneau.outputs.envoyer == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    # Les lancements manuels ne sont pas bloques par un job en attente de l'heure d'envoi.
+    concurrency:
+      group: hebdo-${{ github.event_name }}
+      cancel-in-progress: false
     env:
       MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -33,5 +71,33 @@ jobs:
       - name: Run tests
         run: pytest -q tests
 
+      - name: Wait until 07:57 Paris time
+        if: github.event_name == 'schedule'
+        env:
+          TZ: Europe/Paris
+        run: |
+          attente=$(( $(date -d "07:57" +%s) - $(date +%s) ))
+          if [ "$attente" -gt 0 ]; then echo "Attente : ${attente}s"; sleep "$attente"; fi
+
+      - name: Check again if already sent
+        id: marqueur
+        if: github.event_name == 'schedule'
+        uses: actions/cache/restore@v4
+        with:
+          path: .envoi
+          key: ${{ needs.creneau.outputs.cle }}
+          lookup-only: true
+
       - name: Send report to Make
-        run: python main.py
+        id: envoi
+        if: steps.marqueur.outputs.cache-hit != 'true'
+        run: |
+          python main.py
+          date > .envoi
+
+      - name: Mark as sent
+        if: steps.envoi.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: .envoi
+          key: ${{ needs.creneau.outputs.cle }}
