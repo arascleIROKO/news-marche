@@ -18,6 +18,7 @@ from modules.make_webhook import WebhookConfigurationError, build_payload, send_
 from modules.marche_taux import collect_market_rates_data, generate_taux_html
 from modules.marches_financiers import collect_financial_markets_data, generate_financial_markets_html
 from modules.synthese_macro import generate_macro_synthesis_html
+from modules.transactions_scpi import collect_scpi_transactions, generate_transactions_html
 from modules.weekly_scpi import collect_weekly_scpi_news, generate_weekly_scpi_html
 
 NEWSLETTER_TYPE = "weekly_markets_scpi"
@@ -84,6 +85,7 @@ def main() -> int:
         html_marches = generate_financial_markets_html([])
         html_taux = generate_taux_html([])
         html_scpi = generate_weekly_scpi_html([])
+        html_transactions = generate_transactions_html([])
     else:
         markets_data = safe_section_data("donnees marches financiers", collect_financial_markets_data, warnings)
         taux_data = safe_section_data("donnees taux", collect_market_rates_data, warnings)
@@ -105,8 +107,13 @@ def main() -> int:
             lambda: generate_weekly_scpi_html(scpi_news),
             warnings,
         )
+        html_transactions = safe_section(
+            "4. Transactions SCPI des 30 derniers jours",
+            lambda: generate_transactions_html(collect_scpi_transactions()),
+            warnings,
+        )
 
-    final_html = generate_final_email_html(html_marches, html_taux, html_scpi, warnings, html_macro)
+    final_html = generate_final_email_html(html_marches, html_taux, html_scpi, warnings, html_macro, html_transactions)
     subject = build_subject()
 
     if args.output:

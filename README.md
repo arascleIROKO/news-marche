@@ -2,7 +2,7 @@
 
 Ce projet genere deux newsletters HTML :
 
-1. **Newsletter complete** (`main.py`) avec synthese macro hebdomadaire, marches financiers, marche des taux et synthese SCPI hebdomadaire.
+1. **Newsletter complete** (`main.py`) avec synthese macro hebdomadaire, marches financiers, marche des taux, synthese SCPI hebdomadaire et tableau des transactions SCPI des 30 derniers jours.
 2. **Daily SCPI** (`main_scpi_daily.py`) : edition quotidienne dediee au marche SCPI, avec article editorial redige par LLM, sources du jour, chiffres cles, toutes les news 24h par rubrique, radar des societes de gestion ; fenetre elargie a 72h le lundi pour couvrir le week-end.
 
 Chaque script collecte les donnees, assemble le HTML, puis envoie le payload a son webhook Make dedie. Make envoie ensuite l'email via Gmail.
@@ -31,6 +31,16 @@ Principes structurants :
   pour un rendu fiable sur Gmail comme sur Outlook desktop (moteur Word).
 - **Aucune invention de donnees** : les prompts LLM imposent de s'appuyer uniquement
   sur les sources collectees et de citer chaque fait.
+
+## Tableau des transactions SCPI
+
+- **Sources** : Bing News, Pierrepapier.fr et Weelim (liens directs), completes par Google News
+  tant que Google accepte de decoder ses liens.
+- **Controle** : un nombre, une ville ou un nom de SCPI absent de l'article est supprime. Un champ
+  vide ("–") signifie que la donnee n'est pas publiee ; "*" signale une valeur calculee.
+- **Periode** : operations annoncees sur 30 jours. Celles reprises d'un bulletin trimestriel ne sont
+  gardees que si leur date de signature tombe dans la periode.
+- **Panne** : si rien n'est lisible, la section affiche "indisponible", jamais "aucune transaction".
 
 ## Installation locale
 
@@ -129,9 +139,11 @@ modules/
   news_scpi.py           # collecte SCPI via Google News + helpers de rendu partages
   scpi_daily.py          # bloc Daily SCPI (enrichissement articles + synthese LLM)
   synthese_macro.py      # synthese macro hebdomadaire redigee par LLM
+  transactions_scpi.py   # tableau des transactions SCPI (collecte, extraction LLM controlee, dedoublonnage)
   weekly_scpi.py         # bloc "Synthese hebdomadaire SCPI" redige par LLM
 tests/
   test_email_generation.py  # newsletter hebdomadaire (offline + payload)
+  test_transactions_scpi.py # tableau des transactions (controle des chiffres, dedoublonnage, pannes)
   test_scpi_daily.py        # Daily SCPI (offline, LLM force, abandon si vide)
 .github/workflows/report.yml      # cron newsletter complete (lundi ~08:00 Paris)
 .github/workflows/scpi_daily.yml  # cron Daily SCPI (~08:00 Paris, lun-ven)
