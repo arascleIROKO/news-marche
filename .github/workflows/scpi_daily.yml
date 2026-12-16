@@ -88,16 +88,46 @@ jobs:
           key: ${{ needs.creneau.outputs.cle }}
           lookup-only: true
 
-      - name: Send daily SCPI to Make
-        id: envoi
+      # Marqueur pose AVANT l'envoi : en cas de panne, mieux vaut un email manquant que des doublons.
+      - name: Create sent marker
         if: steps.marqueur.outputs.cache-hit != 'true'
-        run: |
-          python main_scpi_daily.py
-          date > .envoi
+        run: date > .envoi
 
-      - name: Mark as sent
-        if: steps.envoi.outcome == 'success'
+      - name: Save sent marker
+        if: steps.marqueur.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: .envoi
           key: ${{ needs.creneau.outputs.cle }}
+
+      - name: Confirm sent marker
+        id: confirme
+        if: github.event_name == 'schedule' && steps.marqueur.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .envoi
+          key: ${{ needs.creneau.outputs.cle }}
+          lookup-only: true
+
+      - name: Wait before second confirmation
+        if: github.event_name == 'schedule' && steps.marqueur.outputs.cache-hit != 'true' && steps.confirme.outputs.cache-hit != 'true'
+        run: sleep 30
+
+      - name: Confirm sent marker again
+        id: confirme2
+        if: github.event_name == 'schedule' && steps.marqueur.outputs.cache-hit != 'true' && steps.confirme.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .envoi
+          key: ${{ needs.creneau.outputs.cle }}
+          lookup-only: true
+
+      - name: Stop if marker is not saved
+        if: github.event_name == 'schedule' && steps.marqueur.outputs.cache-hit != 'true' && steps.confirme.outputs.cache-hit != 'true' && steps.confirme2.outputs.cache-hit != 'true'
+        run: |
+          echo "::error::Marqueur non enregistre, envoi annule pour eviter les doublons. Relancer a la main."
+          exit 1
+
+      - name: Send daily SCPI to Make
+        if: steps.marqueur.outputs.cache-hit != 'true'
+        run: python main_scpi_daily.py

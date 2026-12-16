@@ -89,8 +89,9 @@ Les plannings actuels sont :
 - Daily SCPI : du lundi au vendredi vers 08:00 (heure de Paris).
 
 Les crons GitHub partent avec plusieurs heures de retard. Chaque workflow est donc reveille toutes
-les heures : le premier lancement arrive entre 03:00 et 12:00 attend l'heure d'envoi, puis pose un
-marqueur qui bloque tout second envoi du jour. Si aucun n'arrive avant 08:00, le premier suivant
+les heures : le premier lancement arrive entre 03:00 et 12:00 attend l'heure d'envoi, pose un
+marqueur qui bloque tout second envoi automatique du jour, puis envoie. Un envoi en echec n'est donc
+pas retente : le relancer a la main (`workflow_dispatch`). Si aucun n'arrive avant 08:00, le premier suivant
 envoie aussitot ; apres 12:00, rien ne part automatiquement ce jour-la.
 
 Les deux workflows peuvent aussi etre lances manuellement avec `workflow_dispatch` dans l'onglet `Actions`.
