@@ -34,10 +34,16 @@ Principes structurants :
 
 ## Tableau des transactions SCPI
 
-- **Sources** : Bing News, Pierrepapier.fr et Weelim (liens directs), completes par Google News
-  tant que Google accepte de decoder ses liens.
-- **Controle** : un nombre, une ville ou un nom de SCPI absent de l'article est supprime. Un champ
-  vide ("–") signifie que la donnee n'est pas publiee ; "*" signale une valeur calculee.
+- **Recherche** : un modele OpenAI avec recherche web (`TRANSACTIONS_SEARCH_MODEL`, defaut `gpt-6.2-sol`)
+  trouve les articles et communiques, en plus des flux RSS (Bing News, Pierrepapier, Weelim, Google News).
+  Il ne fournit que des liens ; une recherche ciblee complete ensuite les champs manquants de chaque ligne.
+- **Sources fiables uniquement** : seules les pages des societes de gestion, des institutions et des titres
+  reconnus (`TRUSTED_DOMAINS`, `SGP_DOMAIN_WORDS`) sont lues. Le communique de la societe de gestion prime
+  sur la presse, qui prime sur les sites specialises SCPI ; "✓" signale une operation confirmee par la SGP.
+- **Controle** : extraction par `TRANSACTIONS_EXTRACT_MODEL` (defaut `gpt-5.4-mini`) ; un nombre, une ville,
+  un locataire ou un nom de SCPI absent de la page lue est supprime. "–" : donnee non publiee ; "*" : calculee.
+- **Lignes affichees** : au moins trois informations parmi surface, prix, loyer, rendement, locataire, bail.
+- **Duree** : environ 10 minutes ; l'hebdo attend donc 07:48 au lieu de 07:58 avant de demarrer.
 - **Periode** : operations annoncees sur 30 jours. Celles reprises d'un bulletin trimestriel ne sont
   gardees que si leur date de signature tombe dans la periode.
 - **Panne** : si rien n'est lisible, la section affiche "indisponible", jamais "aucune transaction".
@@ -85,7 +91,7 @@ Les scenarios s'enclenchent via GitHub Actions. Pour les activer :
 
 Les plannings actuels sont :
 
-- Newsletter complete : chaque lundi vers 08:00 (heure de Paris).
+- Newsletter complete : chaque lundi vers 08:00 (heure de Paris), generation lancee a 07:48.
 - Daily SCPI : du lundi au vendredi vers 08:00 (heure de Paris).
 
 Les crons GitHub partent avec plusieurs heures de retard. Chaque workflow est donc reveille toutes

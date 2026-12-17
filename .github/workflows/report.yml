@@ -1,7 +1,7 @@
 name: Email Marches Taux SCPI
 
 # GitHub lance les crons avec plusieurs heures de retard. On programme donc un reveil par heure :
-# le premier qui arrive entre 03:00 et 12:00 (Paris) le lundi attend 07:57, puis envoie.
+# le premier qui arrive entre 03:00 et 12:00 (Paris) le lundi attend 07:48 (collecte des transactions ~10 min), puis envoie.
 # Un marqueur en cache garantit un seul envoi par jour.
 on:
   workflow_dispatch:
@@ -71,12 +71,12 @@ jobs:
       - name: Run tests
         run: pytest -q tests
 
-      - name: Wait until 07:57 Paris time
+      - name: Wait until 07:48 Paris time
         if: github.event_name == 'schedule'
         env:
           TZ: Europe/Paris
         run: |
-          attente=$(( $(date -d "07:57" +%s) - $(date +%s) ))
+          attente=$(( $(date -d "07:48" +%s) - $(date +%s) ))
           if [ "$attente" -gt 0 ]; then echo "Attente : ${attente}s"; sleep "$attente"; fi
 
       - name: Check again if already sent
