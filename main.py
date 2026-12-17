@@ -84,8 +84,7 @@ def main() -> int:
         html_macro = ""
         html_marches = generate_financial_markets_html([])
         html_taux = generate_taux_html([])
-        html_scpi = generate_weekly_scpi_html([])
-        html_transactions = generate_transactions_html([])
+        html_scpi = generate_weekly_scpi_html([], generate_transactions_html([]))
     else:
         markets_data = safe_section_data("donnees marches financiers", collect_financial_markets_data, warnings)
         taux_data = safe_section_data("donnees taux", collect_market_rates_data, warnings)
@@ -102,18 +101,19 @@ def main() -> int:
             warnings,
         )
         html_taux = safe_section("2. Marche des taux", lambda: generate_taux_html(taux_data), warnings)
-        html_scpi = safe_section(
-            "3. Synthese hebdomadaire SCPI",
-            lambda: generate_weekly_scpi_html(scpi_news),
-            warnings,
-        )
+        # Le tableau des transactions s'insere dans la section SCPI, entre l'article et les sources.
         html_transactions = safe_section(
-            "4. Transactions SCPI des 30 derniers jours",
+            "Transactions SCPI des 30 derniers jours",
             lambda: generate_transactions_html(collect_scpi_transactions()),
             warnings,
         )
+        html_scpi = safe_section(
+            "3. Synthese hebdomadaire SCPI",
+            lambda: generate_weekly_scpi_html(scpi_news, html_transactions),
+            warnings,
+        )
 
-    final_html = generate_final_email_html(html_marches, html_taux, html_scpi, warnings, html_macro, html_transactions)
+    final_html = generate_final_email_html(html_marches, html_taux, html_scpi, warnings, html_macro)
     subject = build_subject()
 
     if args.output:

@@ -865,8 +865,8 @@ def _compact_row(item: dict[str, Any], cell: str) -> str:
 def generate_transactions_html(transactions: list[dict[str, Any]]) -> str:
     """Bloc "Transactions SCPI des 30 derniers jours" de la newsletter hebdomadaire."""
     title = (
-        f'<h2 style="font-family:{FONT};color:{AURA_COLOR};font-size:20px;margin:0 0 8px 0;">'
-        f"4. Transactions SCPI des {LOOKBACK_DAYS} derniers jours</h2>"
+        f'<h3 style="font-family:{FONT};color:{AURA_COLOR};font-size:16px;margin:4px 0 8px 0;">'
+        f"Transactions SCPI des {LOOKBACK_DAYS} derniers jours</h3>"
     )
     text_style = f"font-family:{FONT};font-size:12px;line-height:17px;color:#555555;margin:8px 0 0 0;"
     if not transactions:

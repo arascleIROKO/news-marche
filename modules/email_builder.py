@@ -244,11 +244,10 @@ def generate_final_email_html(
     html_scpi: str,
     warnings: list[str] | None = None,
     html_macro: str = "",
-    html_transactions: str = "",
 ) -> str:
-    """Assemble la newsletter hebdomadaire complete (macro + marches + taux + SCPI + transactions) dans le gabarit email."""
+    """Assemble la newsletter hebdomadaire complete (macro + marches + taux + SCPI, transactions incluses) dans le gabarit email."""
     warning_section = build_warning_section(warnings or [])
-    body_parts = [part for part in [warning_section, html_macro, html_marches, html_taux, html_scpi, html_transactions] if part]
+    body_parts = [part for part in [warning_section, html_macro, html_marches, html_taux, html_scpi] if part]
     body = spacer().join(body_parts)
     return _wrap_email(
         title="News marchés, taux & SCPI",

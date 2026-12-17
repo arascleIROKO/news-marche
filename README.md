@@ -14,7 +14,7 @@ Les deux newsletters partagent le meme flux :
 ```text
 Cron GitHub Actions
   -> main.py / main_scpi_daily.py   (point d'entree, gestion des erreurs par section)
-    -> modules de collecte           (Yahoo Finance, scraping taux, API BCE, Google News RSS)
+    -> modules de collecte           (Yahoo Finance, API BCE / Fed / Banque d'Angleterre, Google News RSS)
     -> modules de generation HTML    (blocs en tableaux imbriques, compatibles Outlook)
       -> modules/llm.py              (synthese editoriale OpenAI, repli deterministe si indisponible)
     -> modules/email_builder.py      (gabarit final : en-tete Iroko + wrapper MSO)
@@ -31,6 +31,32 @@ Principes structurants :
   pour un rendu fiable sur Gmail comme sur Outlook desktop (moteur Word).
 - **Aucune invention de donnees** : les prompts LLM imposent de s'appuyer uniquement
   sur les sources collectees et de citer chaque fait.
+
+## Marche des taux : sources et controles
+
+Regle : un chiffre non verifie n'est jamais publie. Il est remplace par la mention
+« Non publie cette semaine faute de donnee verifiee ». Aucune memoire locale ni
+saisie manuelle ne peut remplacer une valeur.
+
+| Indicateur | Source principale | Controles |
+|---|---|---|
+| Taux BCE (depot) | API BCE | fraicheur, ecart refinancement - depot = 0,15 |
+| Taux Fed | Fed de New York (fourchette cible) | fraicheur, taux effectif dans la fourchette |
+| €STR | API BCE | fraicheur, plage, saut anormal |
+| SONIA | Banque d'Angleterre | fraicheur, plage, saut anormal |
+| OAT 10 ans | CNBC | fraicheur, valeur figee, saut, moyenne mensuelle BCE, recoupement FT Markets |
+| Euribor 3M/6M/12M | fixings EMMI (euribor-rates.eu) | fraicheur, valeur figee, saut, moyenne mensuelle BCE, recoupement Boursorama |
+| Devises / EUR | cours de reference BCE | fraicheur, saut, recoupement Yahoo Finance |
+| VIX, DXY | Yahoo Finance | fraicheur, plage |
+
+Chaque valeur est datee (« au 16/12 ») ; la variation 7 jours est calculee sur
+l'historique de la meme source, en points de base pour les taux. Un ecart entre
+deux sources bloque la publication ; une 2e source injoignable est seulement
+journalisee.
+
+Controle manuel : `python -m modules.marche_taux --check`. Le workflow
+`sante_taux.yml` le lance chaque matin de semaine et a chaque modification du
+module : en cas d'echec, GitHub previent le proprietaire du repo par email.
 
 ## Tableau des transactions SCPI
 
@@ -141,7 +167,7 @@ modules/
   email_builder.py       # gabarits email (wrappers Gmail/Outlook, en-tete Iroko, helpers HTML)
   llm.py                 # client OpenAI partage (Chat Completions + Responses, repli auto)
   make_webhook.py        # construction du payload et envoi vers le webhook Make
-  marche_taux.py         # bloc "Marche des taux" (scraping, API BCE, graphiques)
+  marche_taux.py         # bloc "Marche des taux" (sources officielles, controles, graphiques)
   marches_financiers.py  # bloc "Marches financiers" (indices via Yahoo Finance)
   news_scpi.py           # collecte SCPI via Google News + helpers de rendu partages
   scpi_daily.py          # bloc Daily SCPI (enrichissement articles + synthese LLM)
@@ -151,7 +177,9 @@ modules/
 tests/
   test_email_generation.py  # newsletter hebdomadaire (offline + payload)
   test_transactions_scpi.py # tableau des transactions (controle des chiffres, dedoublonnage, pannes)
+  test_marche_taux.py    # garde-fous des taux (valeur figee, perimee, ecart entre sources)
   test_scpi_daily.py        # Daily SCPI (offline, LLM force, abandon si vide)
 .github/workflows/report.yml      # cron newsletter complete (lundi ~08:00 Paris)
 .github/workflows/scpi_daily.yml  # cron Daily SCPI (~08:00 Paris, lun-ven)
+.github/workflows/sante_taux.yml  # controle quotidien des sources de taux (aucun envoi)
 ```

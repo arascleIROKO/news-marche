@@ -139,7 +139,7 @@ def _fallback_synthesis(news: list[dict[str, Any]]) -> str:
     )
 
 
-def generate_weekly_scpi_html(news: list[dict[str, Any]] | None = None) -> str:
+def generate_weekly_scpi_html(news: list[dict[str, Any]] | None = None, transactions_html: str = "") -> str:
     """Genere le bloc HTML "Synthese hebdomadaire SCPI" : synthese LLM (ou repli), liste d'articles et watchlist par rubrique."""
     if news is None:
         news = collect_weekly_scpi_news()
@@ -175,6 +175,7 @@ def generate_weekly_scpi_html(news: list[dict[str, Any]] | None = None) -> str:
             Actualites publiques publiees dans les <strong>dernieres 168h</strong>, relevees au <strong>{date_fr}</strong>.
         </p>
         {synthesis_html}
+        {transactions_html}
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:{FONT};font-size:13px;border:1px solid #eeeeee;">
             {news_rows}
         </table>

@@ -23,6 +23,7 @@ Tu rédiges chaque semaine la synthèse macro d'une newsletter destinée à des 
 
 Règles impératives :
 - Tu t'appuies EXCLUSIVEMENT sur les données chiffrées et titres fournis. Tu n'inventes jamais un chiffre, un événement ou une décision de banque centrale qui n'y figure pas.
+- Quand tu cites un taux ou une variation, tu reprends exactement la valeur fournie (mêmes décimales, variations en points de base). Un indicateur absent des données n'est pas mentionné.
 - Tu relies les points entre eux : actions, taux directeurs, taux courts (Euribor, €STR), taux longs (OAT), devises, volatilité (VIX), pétrole — et ce que cela implique pour l'immobilier et les SCPI (coût du financement, attractivité relative des rendements, collecte).
 - Tu écris en français professionnel, fluide, lisible par un non-spécialiste des marchés.
 - Vise 300 à 500 mots.
@@ -44,11 +45,13 @@ def _format_markets_lines(markets_data: list[dict[str, Any]]) -> list[str]:
 
 
 def _format_taux_lines(taux_data: list[dict[str, Any]]) -> list[str]:
+    """Seules les valeurs verifiees sont transmises au modele, avec leur date et leur source."""
+    from modules.marche_taux import format_change, format_value, verified
+
     lines = []
-    for item in taux_data or []:
-        lines.append(
-            f"- {item['label']} : {item['value']:.4f} (variation 7 jours {item['weekly_diff']:+.4f})"
-        )
+    for item in verified(taux_data):
+        date = f" au {item['as_of']:%d/%m/%Y}" if item.get("as_of") else ""
+        lines.append(f"- {item['label']} : {format_value(item)}{date} (variation 7 jours : {format_change(item)})")
     return lines
 
 

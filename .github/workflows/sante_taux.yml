@@ -1,0 +1,38 @@
+# Controle de sante des sources de taux, sans aucun envoi d'email aux destinataires.
+# Echoue (et GitHub previent le proprietaire du repo par email) si un indicateur
+# du bloc "Marche des taux" ne passe pas ses controles : source cassee, valeur
+# figee, ecart entre sources... A traiter avant l'hebdo du lundi.
+name: Sante des sources de taux
+
+on:
+  schedule:
+    - cron: "0 5 * * 1-5"
+  push:
+    branches: [main]
+    paths:
+      - "modules/marche_taux.py"
+      - ".github/workflows/sante_taux.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  controle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Controle des taux
+        run: python -m modules.marche_taux --check

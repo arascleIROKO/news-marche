@@ -57,3 +57,16 @@ def test_main_offline_dry_run(monkeypatch):
     finally:
         if output.exists():
             output.unlink()
+
+
+def test_transactions_sit_between_scpi_article_and_sources(monkeypatch):
+    monkeypatch.setattr("modules.weekly_scpi.chat_completion", lambda *a, **k: None)
+    from datetime import datetime, timezone
+
+    news = [{
+        "title": "Titre source", "link": "https://example.com/a", "source": "Media",
+        "published_at": datetime.now(timezone.utc), "category_key": "acquisitions_cessions",
+        "category_label": "Acquisitions & cessions immobilières",
+    }]
+    html = generate_weekly_scpi_html(news, "<p>TABLEAU-TRANSACTIONS</p>")
+    assert html.index("RETENIR") < html.index("TABLEAU-TRANSACTIONS") < html.rindex("Titre source")
